@@ -98,8 +98,12 @@
                         <td class="text-center small">
                             @if ($d->isJasa())
                                 <span class="badge bg-light text-dark border">Jasa</span>
+                            @elseif ($d->jenis_harga === 'promo')
+                                <span class="badge bg-danger text-white">Promo</span>
+                            @elseif ($d->jenis_harga === 'grosir')
+                                <span class="badge bg-primary text-white">Grosir</span>
                             @else
-                                <span class="badge bg-light text-dark border text-capitalize">Part ({{ $d->jenis_harga ?: 'Satuan' }})</span>
+                                <span class="badge bg-light text-dark border">Satuan</span>
                             @endif
                         </td>
                         <td class="text-end small">Rp {{ number_format($d->harga, 0, ',', '.') }}</td>

@@ -85,12 +85,18 @@
                                     <tr>
                                         <td class="ps-3">
                                             <div class="fw-semibold">{{ $d->nama_item }}</div>
-                                            <span class="badge {{ $d->isJasa() ? 'bg-info text-dark' : 'bg-secondary' }}" style="font-size: 0.7rem;">
-                                                {{ $d->isJasa() ? 'Jasa' : 'Sparepart' }}
-                                                @if ($d->jenis_harga)
-                                                    • {{ ucfirst($d->jenis_harga) }}
-                                                @endif
-                                            </span>
+                                            @if ($d->isJasa())
+                                                <span class="badge bg-info text-dark" style="font-size: 0.7rem;"><i class="bi bi-tools me-1"></i> Jasa</span>
+                                            @else
+                                                <span class="badge {{ $d->isPromo() ? 'bg-danger' : 'bg-secondary' }}" style="font-size: 0.7rem;">
+                                                    <i class="bi bi-box-seam me-1"></i> Part
+                                                    @if ($d->isPromo())
+                                                        • 🏷️ Promo
+                                                    @else
+                                                        • Normal
+                                                    @endif
+                                                </span>
+                                            @endif
                                         </td>
                                         <td class="text-end">Rp {{ number_format($d->harga, 0, ',', '.') }}</td>
                                         <td class="text-center">{{ $d->jumlah }}</td>

@@ -98,5 +98,10 @@ class TransactionDetail extends Model
     {
         return $this->item_type === 'sparepart';
     }
+
+    public function isPromo(): bool
+    {
+        return $this->jenis_harga === 'promo';
+    }
 }
 

@@ -54,6 +54,9 @@ class SparepartController extends Controller
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
+            'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
+            'wholesale_price' => ['nullable', 'numeric', 'min:0', 'required_with:wholesale_min_qty'],
+            'wholesale_min_qty' => ['nullable', 'integer', 'min:1', 'required_with:wholesale_price'],
             'stok' => ['required', 'integer', 'min:0'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
         ], [
@@ -63,6 +66,7 @@ class SparepartController extends Controller
             'harga_beli.required' => 'Harga beli wajib diisi.',
             'harga_jual.required' => 'Harga jual wajib diisi.',
             'harga_jual.gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
+            'promo_price.lt' => 'Harga promo harus lebih kecil dari harga jual normal.',
             'stok.required' => 'Stok awal wajib diisi.',
             'stok_minimum.required' => 'Stok minimum wajib diisi.',
         ]);
@@ -74,10 +78,13 @@ class SparepartController extends Controller
         Sparepart::create([
             'kode_sparepart' => $kodeSparepart,
             'nama_sparepart' => $validated['nama_sparepart'],
-            'merek' => $validated['merek'],
+            'merek' => $validated['merek'] ?? null,
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
+            'promo_price' => $validated['promo_price'] ?? null,
+            'wholesale_price' => $validated['wholesale_price'] ?? null,
+            'wholesale_min_qty' => $validated['wholesale_min_qty'] ?? null,
             'stok' => $validated['stok'],
             'stok_minimum' => $validated['stok_minimum'],
             'is_active' => true,
@@ -102,6 +109,9 @@ class SparepartController extends Controller
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
+            'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
+            'wholesale_price' => ['nullable', 'numeric', 'min:0', 'required_with:wholesale_min_qty'],
+            'wholesale_min_qty' => ['nullable', 'integer', 'min:1', 'required_with:wholesale_price'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
         ], [
@@ -109,16 +119,20 @@ class SparepartController extends Controller
             'kode_sparepart.unique' => 'Kode sparepart tersebut sudah digunakan.',
             'nama_sparepart.required' => 'Nama sparepart wajib diisi.',
             'harga_jual.gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
+            'promo_price.lt' => 'Harga promo harus lebih kecil dari harga jual normal.',
         ]);
 
         // Perubahan stok tidak diperbolehkan melalui form edit produk (sesuai aturan PRD Tahap 4 & 5)
         $sparepart->update([
             'kode_sparepart' => strtoupper($validated['kode_sparepart']),
             'nama_sparepart' => $validated['nama_sparepart'],
-            'merek' => $validated['merek'],
+            'merek' => $validated['merek'] ?? null,
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
+            'promo_price' => $validated['promo_price'] ?? null,
+            'wholesale_price' => $validated['wholesale_price'] ?? null,
+            'wholesale_min_qty' => $validated['wholesale_min_qty'] ?? null,
             'stok_minimum' => $validated['stok_minimum'],
             'is_active' => $validated['is_active'],
         ]);

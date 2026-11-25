@@ -141,9 +141,15 @@
                                     </td>
                                     <td>
                                         @if ($d->isSparepart())
-                                            <span class="badge bg-light text-dark border text-capitalize">
-                                                {{ $d->jenis_harga ?: 'Satuan' }}
-                                            </span>
+                                            @if ($d->isPromo())
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                    🏷️ Promo
+                                                </span>
+                                            @else
+                                                <span class="badge bg-light text-dark border">
+                                                    Normal
+                                                </span>
+                                            @endif
                                         @else
                                             <span class="text-muted small">-</span>
                                         @endif
