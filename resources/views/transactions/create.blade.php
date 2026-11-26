@@ -424,21 +424,38 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(res => res.json())
                 .then(data => {
                     if (data.found) {
-                        tampilkanKendaraanDitemukan(data);
-                    } else {
-                        // Jika tidak ditemukan, beri opsi langsung aktifkan switch kendaraan baru
-                        infoSearchStatus.innerHTML = `✗ Plat <strong>${plat.toUpperCase()}</strong> belum terdaftar. <a href="#" id="linkSwitchBaru" class="text-primary fw-semibold">Daftarkan sebagai kendaraan baru?</a>`;
-                        infoSearchStatus.className = 'form-text small text-warning';
-                        btnResetCari.style.display = 'inline-block';
-
-                        const linkSwitch = document.getElementById('linkSwitchBaru');
-                        if (linkSwitch) {
-                            linkSwitch.addEventListener('click', function (e) {
-                                e.preventDefault();
-                                toggleNewVehicle.checked = true;
-                                updateVehicleMode();
+                        if (data.results && data.results.length > 1) {
+                            tampilkanKendaraanDitemukan(data.results[0]);
+                            infoSearchStatus.textContent = `Ditemukan ${data.results.length} kendaraan. Pilih yang sesuai: `;
+                            infoSearchStatus.className = 'form-text small text-primary';
+                            data.results.forEach(function (item) {
+                                const btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'btn btn-outline-primary btn-sm py-0 px-2 me-1 mt-1';
+                                btn.textContent = item.plate;
+                                btn.addEventListener('click', function () {
+                                    tampilkanKendaraanDitemukan(item);
+                                });
+                                infoSearchStatus.appendChild(btn);
                             });
+                        } else {
+                            tampilkanKendaraanDitemukan(data);
                         }
+                    } else {
+                        // Jika tidak ditemukan, beri opsi langsung aktifkan switch kendaraan baru (aman dari XSS)
+                        infoSearchStatus.textContent = `Plat ${plat.toUpperCase()} belum terdaftar. `;
+                        const linkSwitch = document.createElement('a');
+                        linkSwitch.href = '#';
+                        linkSwitch.className = 'text-primary fw-semibold';
+                        linkSwitch.textContent = 'Daftarkan sebagai kendaraan baru?';
+                        linkSwitch.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            toggleNewVehicle.checked = true;
+                            updateVehicleMode();
+                        });
+                        infoSearchStatus.appendChild(linkSwitch);
+                        infoSearchStatus.className = 'form-text small text-danger';
+                        btnResetCari.style.display = 'inline-block';
                     }
                 })
                 .catch(() => {
@@ -540,13 +557,12 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderSparepartOptions() {
         let options = '<option value="">-- Pilih Sparepart --</option>';
         spareparts.forEach(p => {
+            const promoTag = (p.promo_price && p.promo_price > 0) ? ' [Promo]' : '';
             options += `<option value="${p.id}" 
                 data-satuan="${p.harga_jual}" 
                 data-stok="${p.stok}"
-                data-wholesale-price="${p.wholesale_price || ''}"
-                data-wholesale-min="${p.wholesale_min_qty || ''}"
                 data-promo-price="${p.promo_price || ''}">
-                ${p.nama_sparepart} (Stok: ${p.stok})
+                ${p.nama_sparepart}${promoTag} (Stok: ${p.stok})
             </option>`;
         });
         return options;
@@ -566,19 +582,18 @@ document.addEventListener('DOMContentLoaded', function () {
             </td>
             <td>
                 <select name="sparepart_items[${sparepartIndex}][price_type]" class="form-select form-select-sm select-price-type">
-                    <option value="satuan">Satuan</option>
-                    <option value="grosir" disabled>Grosir</option>
-                    <option value="promo" disabled>Promo</option>
+                    <option value="satuan">Harga Normal</option>
+                    <option value="promo" disabled>Promo (Tidak Ada)</option>
                 </select>
             </td>
             <td class="text-end">
-                <span class="sparepart-price-label text-muted">0</span>
+                <span class="sparepart-price-label text-muted">Rp 0</span>
             </td>
             <td class="text-center">
                 <input type="number" name="sparepart_items[${sparepartIndex}][qty]" class="form-control form-control-sm text-center input-sparepart-qty" value="1" min="1">
             </td>
             <td class="text-end fw-bold">
-                <span class="sparepart-subtotal-label">0</span>
+                <span class="sparepart-subtotal-label">Rp 0</span>
             </td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -599,45 +614,37 @@ document.addEventListener('DOMContentLoaded', function () {
         const stockIndicator = row.querySelector('.stock-indicator');
         const btnRemove = row.querySelector('.btn-remove-row');
 
-        function updateOptionsAndPrice() {
+        function updateOptionsAndPrice(isManualPriceChange = false) {
             const opt = selectPart.options[selectPart.selectedIndex];
             if (!opt || !opt.value) {
-                priceLabel.textContent = '0';
-                subtotalLabel.textContent = '0';
-                stockIndicator.textContent = '';
+                priceLabel.textContent = 'Rp 0';
+                subtotalLabel.textContent = 'Rp 0';
+                stockIndicator.innerHTML = '';
                 recalculateTotals();
                 return;
             }
 
             const stock = parseInt(opt.getAttribute('data-stok')) || 0;
             const satuanPrice = parseFloat(opt.getAttribute('data-satuan')) || 0;
-            const wholesalePrice = parseFloat(opt.getAttribute('data-wholesale-price')) || null;
-            const wholesaleMin = parseInt(opt.getAttribute('data-wholesale-min')) || null;
             const promoPrice = parseFloat(opt.getAttribute('data-promo-price')) || null;
+            const hasPromo = (promoPrice && promoPrice > 0 && promoPrice < satuanPrice);
 
-            stockIndicator.textContent = `Tersedia: ${stock} unit`;
             qtyInput.max = stock;
 
-            // Update enable/disable option grosir & promo
-            const optGrosir = selectPriceType.querySelector('option[value="grosir"]');
             const optPromo = selectPriceType.querySelector('option[value="promo"]');
 
-            if (wholesalePrice && wholesaleMin) {
-                optGrosir.disabled = false;
-                optGrosir.textContent = `Grosir (Min ${wholesaleMin})`;
-            } else {
-                optGrosir.disabled = true;
-                optGrosir.textContent = 'Grosir (N/A)';
-                if (selectPriceType.value === 'grosir') selectPriceType.value = 'satuan';
-            }
-
-            if (promoPrice && promoPrice > 0) {
+            if (hasPromo) {
                 optPromo.disabled = false;
-                optPromo.textContent = 'Promo';
+                optPromo.textContent = `Promo (Rp ${promoPrice.toLocaleString('id-ID')})`;
+                stockIndicator.innerHTML = `Tersedia: ${stock} unit <span class="badge bg-danger-subtle text-danger ms-1">Promo Aktif</span>`;
+                if (!isManualPriceChange && !selectPriceType.dataset.manual) {
+                    selectPriceType.value = 'promo';
+                }
             } else {
                 optPromo.disabled = true;
-                optPromo.textContent = 'Promo (N/A)';
-                if (selectPriceType.value === 'promo') selectPriceType.value = 'satuan';
+                optPromo.textContent = 'Promo (Tidak Ada)';
+                stockIndicator.textContent = `Tersedia: ${stock} unit`;
+                selectPriceType.value = 'satuan';
             }
 
             let qty = Math.max(1, parseInt(qtyInput.value) || 1);
@@ -647,21 +654,29 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             let price = satuanPrice;
-            if (selectPriceType.value === 'grosir' && wholesalePrice) {
-                price = wholesalePrice;
-            } else if (selectPriceType.value === 'promo' && promoPrice) {
+            if (selectPriceType.value === 'promo' && hasPromo) {
                 price = promoPrice;
+                priceLabel.innerHTML = `<span class="text-danger fw-bold">Rp ${price.toLocaleString('id-ID')}</span><div class="text-muted small text-decoration-line-through">Rp ${satuanPrice.toLocaleString('id-ID')}</div>`;
+            } else {
+                priceLabel.innerHTML = `<span class="fw-semibold text-dark">Rp ${price.toLocaleString('id-ID')}</span>`;
             }
 
             const subtotal = price * qty;
-            priceLabel.textContent = price.toLocaleString('id-ID');
-            subtotalLabel.textContent = subtotal.toLocaleString('id-ID');
+            subtotalLabel.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
             recalculateTotals();
         }
 
-        selectPart.addEventListener('change', updateOptionsAndPrice);
-        selectPriceType.addEventListener('change', updateOptionsAndPrice);
-        qtyInput.addEventListener('input', updateOptionsAndPrice);
+        selectPart.addEventListener('change', function () {
+            selectPriceType.removeAttribute('data-manual');
+            updateOptionsAndPrice(false);
+        });
+        selectPriceType.addEventListener('change', function () {
+            selectPriceType.setAttribute('data-manual', 'true');
+            updateOptionsAndPrice(true);
+        });
+        qtyInput.addEventListener('input', function () {
+            updateOptionsAndPrice(true);
+        });
 
         btnRemove.addEventListener('click', function () {
             row.remove();
@@ -701,9 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const opt = sel.options[sel.selectedIndex];
                 const priceType = row.querySelector('.select-price-type').value;
                 let price = parseFloat(opt.getAttribute('data-satuan')) || 0;
-                if (priceType === 'grosir' && opt.getAttribute('data-wholesale-price')) {
-                    price = parseFloat(opt.getAttribute('data-wholesale-price'));
-                } else if (priceType === 'promo' && opt.getAttribute('data-promo-price')) {
+                if (priceType === 'promo' && opt.getAttribute('data-promo-price')) {
                     price = parseFloat(opt.getAttribute('data-promo-price'));
                 }
                 const qty = parseInt(row.querySelector('.input-sparepart-qty').value) || 1;

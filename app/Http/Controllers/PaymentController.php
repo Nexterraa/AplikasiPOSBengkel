@@ -99,7 +99,7 @@ class PaymentController extends Controller
             // 5. Simpan data pembayaran
             Payment::create([
                 'transaction_id'  => $trx->id,
-                'user_id'         => Auth::id() ?? 1,
+                'user_id'         => Auth::id(),
                 'metode'          => $metode,
                 'total_bayar'     => $total,
                 'jumlah_diterima' => $jumlahDiterima,
@@ -124,7 +124,7 @@ class PaymentController extends Controller
 
                     StockMovement::create([
                         'sparepart_id' => $sparepart->id,
-                        'user_id'      => Auth::id() ?? 1,
+                        'user_id'      => Auth::id(),
                         'jenis'        => 'keluar',
                         'jumlah'       => $detail->jumlah,
                         'stok_sebelum' => $stokSebelum,

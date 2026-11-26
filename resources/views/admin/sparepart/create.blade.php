@@ -55,14 +55,20 @@
                     </select>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="harga_beli" class="form-label fw-semibold">Harga Beli (Rp) <span class="text-danger">*</span></label>
                     <input type="number" step="0.01" class="form-control" id="harga_beli" name="harga_beli" value="{{ old('harga_beli', 0) }}" required>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="harga_jual" class="form-label fw-semibold">Harga Jual (Rp) <span class="text-danger">*</span></label>
                     <input type="number" step="0.01" class="form-control" id="harga_jual" name="harga_jual" value="{{ old('harga_jual', 0) }}" required>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="promo_price" class="form-label fw-semibold">Harga Promo (Rp)</label>
+                    <input type="number" step="0.01" class="form-control" id="promo_price" name="promo_price" value="{{ old('promo_price') }}" placeholder="Opsional">
+                    <div class="form-text text-muted small">Harus lebih rendah dari harga jual.</div>
                 </div>
 
                 <div class="col-md-6">

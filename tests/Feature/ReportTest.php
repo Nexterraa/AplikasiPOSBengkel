@@ -366,4 +366,68 @@ class ReportTest extends TestCase
 
         $response->assertSessionHasErrors('tanggal_akhir');
     }
+
+    /**
+     * Test 12: Filter laporan berdasarkan bulan tertentu berfungsi akurat.
+     */
+    public function test_admin_can_filter_report_by_month(): void
+    {
+        $trxNov = $this->createTransaction('lunas', 120000, '2026-11-10 10:00:00');
+        $this->attachPayment($trxNov, 'cash', '2026-11-10 10:05:00');
+
+        $trxOkt = $this->createTransaction('lunas', 80000, '2026-10-15 11:00:00');
+        $this->attachPayment($trxOkt, 'qris', '2026-10-15 11:10:00');
+
+        $response = $this->actingAs($this->admin)->get(route('admin.reports.index', [
+            'bulan' => '2026-11',
+        ]));
+
+        $response->assertStatus(200);
+        $response->assertSee($trxNov->no_transaksi);
+        $response->assertDontSee($trxOkt->no_transaksi);
+        $response->assertSee('Bulan November 2026');
+    }
+
+    /**
+     * Test 13: Admin dapat export laporan Excel dan cetak PDF per bulan, kasir ditolak.
+     */
+    public function test_admin_can_export_excel_and_pdf_by_month(): void
+    {
+        $trxNov = $this->createTransaction('lunas', 150000, '2026-11-12 09:00:00');
+        $this->attachPayment($trxNov, 'cash', '2026-11-12 09:15:00');
+
+        $trxOkt = $this->createTransaction('lunas', 50000, '2026-10-05 09:00:00');
+        $this->attachPayment($trxOkt, 'cash', '2026-10-05 09:15:00');
+
+        // Export Excel November (.xlsx asli)
+        $excelRes = $this->actingAs($this->admin)->get(route('admin.reports.export.excel', ['bulan' => '2026-11']));
+        $excelRes->assertStatus(200);
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $excelRes->headers->get('Content-Type')
+        );
+        $this->assertStringContainsString('.xlsx', (string) $excelRes->headers->get('Content-Disposition'));
+
+        $xlsxFile = $excelRes->getFile()->getPathname();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($xlsxFile) === true);
+        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+
+        $this->assertIsString($sheetXml);
+        $this->assertStringContainsString($trxNov->no_transaksi, $sheetXml);
+        $this->assertStringNotContainsString($trxOkt->no_transaksi, $sheetXml);
+        @unlink($xlsxFile);
+
+        // Cetak PDF November
+        $pdfRes = $this->actingAs($this->admin)->get(route('admin.reports.export.pdf', ['bulan' => '2026-11']));
+        $pdfRes->assertStatus(200);
+        $pdfRes->assertSee('Bulan November 2026');
+        $pdfRes->assertSee($trxNov->no_transaksi);
+        $pdfRes->assertDontSee($trxOkt->no_transaksi);
+
+        // Kasir dilarang export
+        $this->actingAs($this->kasir)->get(route('admin.reports.export.excel'))->assertStatus(403);
+        $this->actingAs($this->kasir)->get(route('admin.reports.export.pdf'))->assertStatus(403);
+    }
 }

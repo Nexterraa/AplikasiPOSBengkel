@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Kategori;
 use App\Models\Sparepart;
+use App\Models\TransactionDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -54,6 +55,7 @@ class SparepartController extends Controller
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
+            'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
             'stok' => ['required', 'integer', 'min:0'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
         ], [
@@ -63,6 +65,7 @@ class SparepartController extends Controller
             'harga_beli.required' => 'Harga beli wajib diisi.',
             'harga_jual.required' => 'Harga jual wajib diisi.',
             'harga_jual.gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
+            'promo_price.lt' => 'Harga promo harus lebih kecil dari harga jual normal.',
             'stok.required' => 'Stok awal wajib diisi.',
             'stok_minimum.required' => 'Stok minimum wajib diisi.',
         ]);
@@ -78,6 +81,7 @@ class SparepartController extends Controller
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
+            'promo_price' => $validated['promo_price'] ?? null,
             'stok' => $validated['stok'],
             'stok_minimum' => $validated['stok_minimum'],
             'is_active' => true,
@@ -102,6 +106,7 @@ class SparepartController extends Controller
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
+            'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
         ], [
@@ -109,6 +114,7 @@ class SparepartController extends Controller
             'kode_sparepart.unique' => 'Kode sparepart tersebut sudah digunakan.',
             'nama_sparepart.required' => 'Nama sparepart wajib diisi.',
             'harga_jual.gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
+            'promo_price.lt' => 'Harga promo harus lebih kecil dari harga jual normal.',
         ]);
 
         // Perubahan stok tidak diperbolehkan melalui form edit produk (sesuai aturan PRD Tahap 4 & 5)
@@ -119,6 +125,7 @@ class SparepartController extends Controller
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
+            'promo_price' => $validated['promo_price'] ?? null,
             'stok_minimum' => $validated['stok_minimum'],
             'is_active' => $validated['is_active'],
         ]);
@@ -128,12 +135,16 @@ class SparepartController extends Controller
 
     public function destroy(Sparepart $sparepart): RedirectResponse
     {
-        try {
-            $sparepart->delete();
-            return back()->with('success', 'Data sparepart berhasil dihapus.');
-        } catch (\Exception $e) {
+        $terikatTransaksi = TransactionDetail::where('sparepart_id', $sparepart->id)->exists();
+        $terikatStok = $sparepart->stockMovements()->exists();
+
+        if ($terikatTransaksi || $terikatStok) {
             return back()->with('error', 'Data sparepart tidak dapat dihapus karena masih terkait dengan data transaksi atau stok.');
         }
+
+        $sparepart->delete();
+
+        return back()->with('success', 'Data sparepart berhasil dihapus.');
     }
 }
 

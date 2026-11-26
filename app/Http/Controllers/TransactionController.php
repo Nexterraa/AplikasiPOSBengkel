@@ -64,8 +64,6 @@ class TransactionController extends Controller
         $mechanics = Mekanik::where('is_active', true)->orderBy('nama_mekanik')->get();
         $services = JasaServis::where('is_active', true)->orderBy('nama_jasa')->get();
         $spareparts = Sparepart::where('is_active', true)->where('stok', '>', 0)->orderBy('nama_sparepart')->get();
-        $customers = Customer::with('vehicles')->orderBy('name')->get();
-        $vehicles = Vehicle::with('customer')->orderBy('plate_number')->get();
 
         $selectedVehicleId = $request->input('vehicle_id');
         $selectedCustomerId = $request->input('customer_id');
@@ -74,8 +72,6 @@ class TransactionController extends Controller
             'mechanics',
             'services',
             'spareparts',
-            'customers',
-            'vehicles',
             'selectedVehicleId',
             'selectedCustomerId'
         ));
@@ -143,149 +139,8 @@ class TransactionController extends Controller
                 ]);
             }
 
-            // 2. Parse dan validasi items
-            $jasaItems = $request->input('jasa_items', []);
-            $sparepartItems = $request->input('sparepart_items', []);
-
-            // Filter out empty rows
-            $cleanJasa = [];
-            foreach ($jasaItems as $item) {
-                if (!empty($item['jasa_id'])) {
-                    $cleanJasa[] = $item;
-                }
-            }
-
-            $cleanSpareparts = [];
-            foreach ($sparepartItems as $item) {
-                if (!empty($item['sparepart_id'])) {
-                    $cleanSpareparts[] = $item;
-                }
-            }
-
-            if (empty($cleanJasa) && empty($cleanSpareparts)) {
-                throw ValidationException::withMessages([
-                    'items' => ['Transaksi harus memiliki minimal satu jasa servis atau satu sparepart.'],
-                ]);
-            }
-
-            // 3. Validasi Mekanik
-            $mekanikId = $request->input('mekanik_id');
-            if (!empty($cleanJasa)) {
-                if (!$mekanikId) {
-                    throw ValidationException::withMessages([
-                        'mekanik_id' => ['Mekanik wajib dipilih jika transaksi memiliki jasa servis.'],
-                    ]);
-                }
-            }
-
-            if ($mekanikId) {
-                $mekanik = Mekanik::find($mekanikId);
-                if (!$mekanik || !$mekanik->is_active) {
-                    throw ValidationException::withMessages([
-                        'mekanik_id' => ['Mekanik yang dipilih tidak aktif atau tidak ditemukan.'],
-                    ]);
-                }
-            } else {
-                $mekanikId = null;
-            }
-
-            // 4. Hitung subtotal dan validasi harga/stok di server
-            $detailsData = [];
-            $grandTotal = 0;
-
-            // Proses Jasa Servis
-            foreach ($cleanJasa as $item) {
-                $jasa = JasaServis::findOrFail($item['jasa_id']);
-                if (!$jasa->is_active) {
-                    throw ValidationException::withMessages([
-                        'jasa_items' => ["Jasa servis '{$jasa->nama_jasa}' saat ini tidak aktif."],
-                    ]);
-                }
-
-                $qty = isset($item['qty']) ? (int) $item['qty'] : 1;
-                if ($qty < 1) {
-                    $qty = 1;
-                }
-
-                $price = (float) $jasa->harga;
-                $subtotal = $price * $qty;
-                $grandTotal += $subtotal;
-
-                $detailsData[] = [
-                    'item_type' => 'jasa',
-                    'jasa_servis_id' => $jasa->id,
-                    'sparepart_id' => null,
-                    'nama_item' => $jasa->nama_jasa,
-                    'jenis_harga' => null,
-                    'harga' => $price,
-                    'jumlah' => $qty,
-                    'subtotal' => $subtotal,
-                ];
-            }
-
-            // Proses Sparepart
-            foreach ($cleanSpareparts as $item) {
-                $sparepart = Sparepart::findOrFail($item['sparepart_id']);
-                if (!$sparepart->is_active) {
-                    throw ValidationException::withMessages([
-                        'sparepart_items' => ["Sparepart '{$sparepart->nama_sparepart}' saat ini tidak aktif."],
-                    ]);
-                }
-
-                $qty = (int) ($item['qty'] ?? 1);
-                if ($qty < 1) {
-                    throw ValidationException::withMessages([
-                        'sparepart_items' => ["Jumlah sparepart '{$sparepart->nama_sparepart}' harus minimal 1."],
-                    ]);
-                }
-
-                if ($qty > $sparepart->stok) {
-                    throw ValidationException::withMessages([
-                        'sparepart_items' => ["Jumlah untuk sparepart '{$sparepart->nama_sparepart}' melebihi stok yang tersedia ({$sparepart->stok})."],
-                    ]);
-                }
-
-                $priceType = $item['price_type'] ?? 'satuan';
-                $price = 0;
-
-                if ($priceType === 'grosir') {
-                    if (empty($sparepart->wholesale_price) || empty($sparepart->wholesale_min_qty)) {
-                        throw ValidationException::withMessages([
-                            'sparepart_items' => ["Sparepart '{$sparepart->nama_sparepart}' tidak memiliki harga grosir."],
-                        ]);
-                    }
-                    if ($qty < $sparepart->wholesale_min_qty) {
-                        throw ValidationException::withMessages([
-                            'sparepart_items' => ["Harga grosir untuk '{$sparepart->nama_sparepart}' hanya berlaku untuk pembelian minimal {$sparepart->wholesale_min_qty} unit."],
-                        ]);
-                    }
-                    $price = (float) $sparepart->wholesale_price;
-                } elseif ($priceType === 'promo') {
-                    if (empty($sparepart->promo_price) || $sparepart->promo_price <= 0) {
-                        throw ValidationException::withMessages([
-                            'sparepart_items' => ["Harga promo tidak tersedia untuk sparepart '{$sparepart->nama_sparepart}'."],
-                        ]);
-                    }
-                    $price = (float) $sparepart->promo_price;
-                } else {
-                    $priceType = 'satuan';
-                    $price = (float) $sparepart->harga_jual;
-                }
-
-                $subtotal = $price * $qty;
-                $grandTotal += $subtotal;
-
-                $detailsData[] = [
-                    'item_type' => 'sparepart',
-                    'jasa_servis_id' => null,
-                    'sparepart_id' => $sparepart->id,
-                    'nama_item' => $sparepart->nama_sparepart,
-                    'jenis_harga' => $priceType,
-                    'harga' => $price,
-                    'jumlah' => $qty,
-                    'subtotal' => $subtotal,
-                ];
-            }
+            // 2-4. Validasi mekanik dan hitung item jasa & sparepart di server
+            [$mekanikId, $detailsData, $grandTotal] = $this->prepareTransactionItems($request);
 
             // 5. Generate nomor invoice unik (INV-YYYYMMDD-0001) aman dari race condition
             $prefix = 'INV-' . date('Ymd') . '-';
@@ -305,7 +160,7 @@ class TransactionController extends Controller
             $transaction = Transaction::create([
                 'no_transaksi' => $noTransaksi,
                 'no_invoice' => $noTransaksi,
-                'user_id' => Auth::id() ?? 1,
+                'user_id' => Auth::id(),
                 'customer_id' => $customerId,
                 'vehicle_id' => $vehicle->id,
                 'mekanik_id' => $mekanikId,
@@ -363,145 +218,7 @@ class TransactionController extends Controller
         }
 
         return DB::transaction(function () use ($request, $transaction) {
-            $jasaItems = $request->input('jasa_items', []);
-            $sparepartItems = $request->input('sparepart_items', []);
-
-            $cleanJasa = [];
-            foreach ($jasaItems as $item) {
-                if (!empty($item['jasa_id'])) {
-                    $cleanJasa[] = $item;
-                }
-            }
-
-            $cleanSpareparts = [];
-            foreach ($sparepartItems as $item) {
-                if (!empty($item['sparepart_id'])) {
-                    $cleanSpareparts[] = $item;
-                }
-            }
-
-            if (empty($cleanJasa) && empty($cleanSpareparts)) {
-                throw ValidationException::withMessages([
-                    'items' => ['Transaksi harus memiliki minimal satu jasa servis atau satu sparepart.'],
-                ]);
-            }
-
-            // Validasi Mekanik
-            $mekanikId = $request->input('mekanik_id');
-            if (!empty($cleanJasa)) {
-                if (!$mekanikId) {
-                    throw ValidationException::withMessages([
-                        'mekanik_id' => ['Mekanik wajib dipilih jika transaksi memiliki jasa servis.'],
-                    ]);
-                }
-            }
-
-            if ($mekanikId) {
-                $mekanik = Mekanik::find($mekanikId);
-                if (!$mekanik || !$mekanik->is_active) {
-                    throw ValidationException::withMessages([
-                        'mekanik_id' => ['Mekanik yang dipilih tidak aktif atau tidak ditemukan.'],
-                    ]);
-                }
-            } else {
-                $mekanikId = null;
-            }
-
-            // Hitung ulang detail di server
-            $detailsData = [];
-            $grandTotal = 0;
-
-            foreach ($cleanJasa as $item) {
-                $jasa = JasaServis::findOrFail($item['jasa_id']);
-                if (!$jasa->is_active) {
-                    throw ValidationException::withMessages([
-                        'jasa_items' => ["Jasa servis '{$jasa->nama_jasa}' saat ini tidak aktif."],
-                    ]);
-                }
-
-                $qty = isset($item['qty']) ? (int) $item['qty'] : 1;
-                if ($qty < 1) {
-                    $qty = 1;
-                }
-
-                $price = (float) $jasa->harga;
-                $subtotal = $price * $qty;
-                $grandTotal += $subtotal;
-
-                $detailsData[] = [
-                    'item_type' => 'jasa',
-                    'jasa_servis_id' => $jasa->id,
-                    'sparepart_id' => null,
-                    'nama_item' => $jasa->nama_jasa,
-                    'jenis_harga' => null,
-                    'harga' => $price,
-                    'jumlah' => $qty,
-                    'subtotal' => $subtotal,
-                ];
-            }
-
-            foreach ($cleanSpareparts as $item) {
-                $sparepart = Sparepart::findOrFail($item['sparepart_id']);
-                if (!$sparepart->is_active) {
-                    throw ValidationException::withMessages([
-                        'sparepart_items' => ["Sparepart '{$sparepart->nama_sparepart}' saat ini tidak aktif."],
-                    ]);
-                }
-
-                $qty = (int) ($item['qty'] ?? 1);
-                if ($qty < 1) {
-                    throw ValidationException::withMessages([
-                        'sparepart_items' => ["Jumlah sparepart '{$sparepart->nama_sparepart}' harus minimal 1."],
-                    ]);
-                }
-
-                if ($qty > $sparepart->stok) {
-                    throw ValidationException::withMessages([
-                        'sparepart_items' => ["Jumlah untuk sparepart '{$sparepart->nama_sparepart}' melebihi stok yang tersedia ({$sparepart->stok})."],
-                    ]);
-                }
-
-                $priceType = $item['price_type'] ?? 'satuan';
-                $price = 0;
-
-                if ($priceType === 'grosir') {
-                    if (empty($sparepart->wholesale_price) || empty($sparepart->wholesale_min_qty)) {
-                        throw ValidationException::withMessages([
-                            'sparepart_items' => ["Sparepart '{$sparepart->nama_sparepart}' tidak memiliki harga grosir."],
-                        ]);
-                    }
-                    if ($qty < $sparepart->wholesale_min_qty) {
-                        throw ValidationException::withMessages([
-                            'sparepart_items' => ["Harga grosir untuk '{$sparepart->nama_sparepart}' hanya berlaku untuk pembelian minimal {$sparepart->wholesale_min_qty} unit."],
-                        ]);
-                    }
-                    $price = (float) $sparepart->wholesale_price;
-                } elseif ($priceType === 'promo') {
-                    if (empty($sparepart->promo_price) || $sparepart->promo_price <= 0) {
-                        throw ValidationException::withMessages([
-                            'sparepart_items' => ["Harga promo tidak tersedia untuk sparepart '{$sparepart->nama_sparepart}'."],
-                        ]);
-                    }
-                    $price = (float) $sparepart->promo_price;
-                } else {
-                    $priceType = 'satuan';
-                    $price = (float) $sparepart->harga_jual;
-                }
-
-                $subtotal = $price * $qty;
-                $grandTotal += $subtotal;
-
-                $detailsData[] = [
-                    'item_type' => 'sparepart',
-                    'jasa_servis_id' => null,
-                    'sparepart_id' => $sparepart->id,
-                    'nama_item' => $sparepart->nama_sparepart,
-                    'jenis_harga' => $priceType,
-                    'harga' => $price,
-                    'jumlah' => $qty,
-                    'subtotal' => $subtotal,
-                ];
-            }
+            [$mekanikId, $detailsData, $grandTotal] = $this->prepareTransactionItems($request);
 
             // Pelanggan dan kendaraan tidak boleh diganti saat edit
             $transaction->update([
@@ -524,9 +241,143 @@ class TransactionController extends Controller
     }
 
     /**
-     * Batalkan transaksi.
-     * Jika transaksi berstatus lunas, kembalikan stok sparepart dan catat stock movement.
-     * Jika transaksi belum dibayar, stok belum pernah berkurang sehingga tidak diubah.
+     * Validasi mekanik, jasa servis, dan sparepart lalu hitung subtotal di server.
+     *
+     * @return array{0: ?int, 1: array<int, array<string, mixed>>, 2: float}
+     */
+    private function prepareTransactionItems(Request $request): array
+    {
+        $jasaItems = $request->input('jasa_items', []);
+        $sparepartItems = $request->input('sparepart_items', []);
+
+        $cleanJasa = [];
+        foreach ($jasaItems as $item) {
+            if (!empty($item['jasa_id'])) {
+                $cleanJasa[] = $item;
+            }
+        }
+
+        $cleanSpareparts = [];
+        foreach ($sparepartItems as $item) {
+            if (!empty($item['sparepart_id'])) {
+                $cleanSpareparts[] = $item;
+            }
+        }
+
+        if (empty($cleanJasa) && empty($cleanSpareparts)) {
+            throw ValidationException::withMessages([
+                'items' => ['Transaksi harus memiliki minimal satu jasa servis atau satu sparepart.'],
+            ]);
+        }
+
+        $mekanikId = $request->input('mekanik_id');
+        if (!empty($cleanJasa) && !$mekanikId) {
+            throw ValidationException::withMessages([
+                'mekanik_id' => ['Mekanik wajib dipilih jika transaksi memiliki jasa servis.'],
+            ]);
+        }
+
+        if ($mekanikId) {
+            $mekanik = Mekanik::find($mekanikId);
+            if (!$mekanik || !$mekanik->is_active) {
+                throw ValidationException::withMessages([
+                    'mekanik_id' => ['Mekanik yang dipilih tidak aktif atau tidak ditemukan.'],
+                ]);
+            }
+            $mekanikId = (int) $mekanikId;
+        } else {
+            $mekanikId = null;
+        }
+
+        $detailsData = [];
+        $grandTotal = 0.0;
+
+        foreach ($cleanJasa as $item) {
+            $jasa = JasaServis::findOrFail($item['jasa_id']);
+            if (!$jasa->is_active) {
+                throw ValidationException::withMessages([
+                    'jasa_items' => ["Jasa servis '{$jasa->nama_jasa}' saat ini tidak aktif."],
+                ]);
+            }
+
+            $qty = max(1, (int) ($item['qty'] ?? 1));
+            $price = (float) $jasa->harga;
+            $subtotal = $price * $qty;
+            $grandTotal += $subtotal;
+
+            $detailsData[] = [
+                'item_type' => 'jasa',
+                'jasa_servis_id' => $jasa->id,
+                'sparepart_id' => null,
+                'nama_item' => $jasa->nama_jasa,
+                'jenis_harga' => null,
+                'harga' => $price,
+                'jumlah' => $qty,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        foreach ($cleanSpareparts as $item) {
+            $sparepart = Sparepart::findOrFail($item['sparepart_id']);
+            if (!$sparepart->is_active) {
+                throw ValidationException::withMessages([
+                    'sparepart_items' => ["Sparepart '{$sparepart->nama_sparepart}' saat ini tidak aktif."],
+                ]);
+            }
+
+            $qty = (int) ($item['qty'] ?? 1);
+            if ($qty < 1) {
+                throw ValidationException::withMessages([
+                    'sparepart_items' => ["Jumlah sparepart '{$sparepart->nama_sparepart}' harus minimal 1."],
+                ]);
+            }
+
+            if ($qty > $sparepart->stok) {
+                throw ValidationException::withMessages([
+                    'sparepart_items' => ["Jumlah untuk sparepart '{$sparepart->nama_sparepart}' melebihi stok yang tersedia ({$sparepart->stok})."],
+                ]);
+            }
+
+            $priceType = $item['price_type'] ?? 'satuan';
+
+            if ($priceType === 'grosir') {
+                throw ValidationException::withMessages([
+                    'sparepart_items' => ['Opsi harga grosir tidak tersedia. Pilih harga normal atau promo.'],
+                ]);
+            }
+
+            if ($priceType === 'promo') {
+                if (empty($sparepart->promo_price) || $sparepart->promo_price <= 0) {
+                    throw ValidationException::withMessages([
+                        'sparepart_items' => ["Harga promo tidak tersedia untuk sparepart '{$sparepart->nama_sparepart}'."],
+                    ]);
+                }
+                $price = (float) $sparepart->promo_price;
+            } else {
+                $priceType = 'satuan';
+                $price = (float) $sparepart->harga_jual;
+            }
+
+            $subtotal = $price * $qty;
+            $grandTotal += $subtotal;
+
+            $detailsData[] = [
+                'item_type' => 'sparepart',
+                'jasa_servis_id' => null,
+                'sparepart_id' => $sparepart->id,
+                'nama_item' => $sparepart->nama_sparepart,
+                'jenis_harga' => $priceType,
+                'harga' => $price,
+                'jumlah' => $qty,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        return [$mekanikId, $detailsData, $grandTotal];
+    }
+
+    /**
+     * Batalkan transaksi yang masih berstatus BELUM DIBAYAR.
      */
     public function cancel(Request $request, Transaction $transaction): RedirectResponse
     {
@@ -541,41 +392,16 @@ class TransactionController extends Controller
                 return back()->with('error', 'Transaksi ini sudah dibatalkan sebelumnya dan tidak dapat dibatalkan lagi.');
             }
 
-            $alasan = $request->input('alasan_batal') ?: 'Dibatalkan oleh kasir';
-
-            // Jika transaksi sudah lunas, kembalikan stok sparepart
-            if ($trx->isLunas()) {
-                $sparepartDetails = $trx->sparepartDetails()->get();
-
-                foreach ($sparepartDetails as $detail) {
-                    if ($detail->sparepart_id) {
-                        $sparepart = Sparepart::where('id', $detail->sparepart_id)->lockForUpdate()->first();
-                        if ($sparepart) {
-                            $stokSebelum = $sparepart->stok;
-                            $stokSesudah = $stokSebelum + $detail->jumlah;
-
-                            $sparepart->update(['stok' => $stokSesudah]);
-
-                            StockMovement::create([
-                                'sparepart_id' => $sparepart->id,
-                                'user_id'      => Auth::id() ?? 1,
-                                'jenis'        => 'masuk',
-                                'jumlah'       => $detail->jumlah,
-                                'stok_sebelum' => $stokSebelum,
-                                'stok_sesudah' => $stokSesudah,
-                                'catatan'      => "Pengembalian stok pembatalan transaksi {$trx->no_transaksi}. Alasan: {$alasan}",
-                            ]);
-                        }
-                    }
-                }
+            if (!$trx->isBelumDibayar()) {
+                return back()->with('error', 'Hanya transaksi berstatus BELUM DIBAYAR yang dapat dibatalkan.');
             }
 
-            $updateData = [
+            $alasan = $request->input('alasan_batal') ?: 'Dibatalkan oleh kasir';
+
+            $trx->update([
                 'status' => 'dibatalkan',
                 'alasan_batal' => $alasan,
-            ];
-
-            $trx->update($updateData);
+            ]);
 
             return redirect()->route('transactions.show', $trx)
                 ->with('success', "Transaksi {$trx->no_transaksi} berhasil dibatalkan.");
@@ -584,37 +410,45 @@ class TransactionController extends Controller
 
     /**
      * AJAX: Cari kendaraan berdasarkan plat nomor.
-     * Dipakai oleh form transaksi baru untuk auto-fill data kendaraan dan pelanggan.
+     * Mengembalikan hingga 5 kendaraan yang cocok untuk dipilih kasir.
      */
-    public function cariKendaraan(Request $request)
+    public function cariKendaraan(Request $request): JsonResponse
     {
         $plat = strtoupper(trim($request->input('plat', '')));
 
         if (!$plat) {
-            return response()->json(['found' => false]);
+            return response()->json(['found' => false, 'results' => []]);
         }
 
-        // Cari kendaraan berdasarkan plat nomor (pencarian mengandung kata)
-        $vehicle = Vehicle::with('customer')
+        $vehicles = Vehicle::with('customer')
             ->where('plate_number', 'like', "%{$plat}%")
-            ->first();
+            ->orderBy('plate_number')
+            ->limit(5)
+            ->get();
 
-        if (!$vehicle) {
-            return response()->json(['found' => false]);
+        if ($vehicles->isEmpty()) {
+            return response()->json(['found' => false, 'results' => []]);
         }
 
-        // Kembalikan data kendaraan dan pelanggan sebagai JSON
-        return response()->json([
-            'found'       => true,
-            'vehicle_id'  => $vehicle->id,
-            'plate'       => $vehicle->plate_number,
-            'brand'       => $vehicle->brand,
-            'model'       => $vehicle->model,
-            'year'        => $vehicle->year,
-            'customer_id'    => $vehicle->customer->id,
-            'customer_name'  => $vehicle->customer->name,
-            'customer_phone' => $vehicle->customer->phone ?? '',
-        ]);
+        $results = $vehicles->map(function (Vehicle $vehicle) {
+            return [
+                'vehicle_id'     => $vehicle->id,
+                'plate'          => $vehicle->plate_number,
+                'brand'          => $vehicle->brand,
+                'model'          => $vehicle->model,
+                'year'           => $vehicle->year,
+                'customer_id'    => $vehicle->customer->id,
+                'customer_name'  => $vehicle->customer->name,
+                'customer_phone' => $vehicle->customer->phone ?? '',
+            ];
+        })->values();
+
+        $first = $results->first();
+
+        return response()->json(array_merge([
+            'found'   => true,
+            'results' => $results,
+        ], $first));
     }
 }
 

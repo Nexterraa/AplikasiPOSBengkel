@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\JasaServis;
+use App\Models\TransactionDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -79,12 +80,13 @@ class JasaServisController extends Controller
 
     public function destroy(JasaServis $jasa): RedirectResponse
     {
-        try {
-            $jasa->delete();
-            return back()->with('success', 'Data jasa servis berhasil dihapus.');
-        } catch (\Exception $e) {
+        if (TransactionDetail::where('jasa_servis_id', $jasa->id)->exists()) {
             return back()->with('error', 'Data jasa servis tidak dapat dihapus karena masih terkait dengan data transaksi.');
         }
+
+        $jasa->delete();
+
+        return back()->with('success', 'Data jasa servis berhasil dihapus.');
     }
 }
 

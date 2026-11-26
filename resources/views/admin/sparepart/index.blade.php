@@ -45,6 +45,7 @@
                         <th scope="col">Kategori & Merek</th>
                         <th scope="col">Harga Beli</th>
                         <th scope="col">Harga Jual</th>
+                        <th scope="col">Harga Promo</th>
                         <th scope="col">Stok</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="text-end pe-3">Aksi</th>
@@ -61,6 +62,15 @@
                             </td>
                             <td>Rp {{ number_format($sp->harga_beli, 0, ',', '.') }}</td>
                             <td class="fw-bold text-success">Rp {{ number_format($sp->harga_jual, 0, ',', '.') }}</td>
+                            <td>
+                                @if ($sp->promo_price && $sp->promo_price > 0)
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-semibold">
+                                        Rp {{ number_format($sp->promo_price, 0, ',', '.') }}
+                                    </span>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
                             <td>
                                 @if($sp->stok <= 0)
                                     <span class="badge bg-danger">Habis ({{ $sp->stok }})</span>
@@ -93,7 +103,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-4 text-muted">Belum ada data sparepart.</td>
+                            <td colspan="9" class="text-center py-4 text-muted">Belum ada data sparepart.</td>
                         </tr>
                     @endforelse
                 </tbody>

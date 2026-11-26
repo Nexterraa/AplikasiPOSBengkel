@@ -366,22 +366,18 @@ class PaymentTest extends TestCase
         $response->assertSee('LUNAS');
     }
 
-    public function test_admin_can_also_process_payment(): void
+    public function test_admin_cannot_process_payment_or_print_invoice(): void
     {
         $trx = $this->createPendingTransaction();
 
-        $response = $this->actingAs($this->admin)->post("/transactions/{$trx->id}/pay", [
+        $this->actingAs($this->admin)->get("/transactions/{$trx->id}/payment")->assertStatus(403);
+        $this->actingAs($this->admin)->post("/transactions/{$trx->id}/pay", [
             'metode'          => 'cash',
             'jumlah_diterima' => $trx->total,
-        ]);
+        ])->assertStatus(403);
 
-        $response->assertSessionHasNoErrors();
-
-        $trx->refresh();
-        $this->assertEquals('lunas', $trx->status);
-
-        $payment = Payment::where('transaction_id', $trx->id)->first();
-        $this->assertEquals($this->admin->id, $payment->user_id);
+        $trx->update(['status' => 'lunas']);
+        $this->actingAs($this->admin)->get("/transactions/{$trx->id}/invoice")->assertStatus(403);
     }
 
     public function test_inactive_user_cannot_access_payment_or_pay(): void

@@ -39,7 +39,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // Data grafik penjualan 7 hari terakhir (untuk Chart.js)
+        // Data grafik penjualan 7 hari terakhir (berdasarkan waktu_bayar di tabel payments)
         // Format: ['label' => tanggal, 'total' => omzet]
         $grafikData = [];
         for ($i = 6; $i >= 0; $i--) {
@@ -47,7 +47,9 @@ class DashboardController extends Controller
             $label   = now()->subDays($i)->format('d M');
 
             $omzetHari = Transaction::where('status', 'lunas')
-                ->whereDate('updated_at', $tanggal) // updated_at berubah saat status jadi lunas
+                ->whereHas('payment', function ($q) use ($tanggal) {
+                    $q->whereDate('waktu_bayar', $tanggal);
+                })
                 ->sum('total');
 
             $grafikData[] = [
@@ -76,16 +78,20 @@ class DashboardController extends Controller
         $kasirId = Auth::id();
         $today   = now()->toDateString();
 
-        // Omzet hari ini dari transaksi kasir ini yang lunas
+        // Omzet hari ini dari transaksi kasir ini yang lunas (berdasarkan waktu_bayar)
         $omzetHariIni = Transaction::where('status', 'lunas')
             ->where('user_id', $kasirId)
-            ->whereDate('updated_at', $today)
+            ->whereHas('payment', function ($q) use ($today) {
+                $q->whereDate('waktu_bayar', $today);
+            })
             ->sum('total');
 
         // Jumlah transaksi lunas hari ini dari kasir ini
         $transaksiHariIniCount = Transaction::where('status', 'lunas')
             ->where('user_id', $kasirId)
-            ->whereDate('updated_at', $today)
+            ->whereHas('payment', function ($q) use ($today) {
+                $q->whereDate('waktu_bayar', $today);
+            })
             ->count();
 
         // Jumlah transaksi yang belum dibayar hari ini dari kasir ini

@@ -62,6 +62,12 @@
                 </div>
 
                 <div class="col-md-4">
+                    <label for="promo_price" class="form-label fw-semibold">Harga Promo (Rp)</label>
+                    <input type="number" step="0.01" class="form-control" id="promo_price" name="promo_price" value="{{ old('promo_price', $sparepart->promo_price) }}" placeholder="Kosongkan jika tidak ada promo">
+                    <div class="form-text text-muted small">Harus lebih rendah dari harga jual normal.</div>
+                </div>
+
+                <div class="col-md-4">
                     <label class="form-label fw-semibold">Stok saat ini</label>
                     <input type="text" class="form-control bg-light" value="{{ $sparepart->stok }} (Tercatat)" readonly disabled>
                     <div class="form-text text-muted small"><i class="bi bi-info-circle me-1"></i> Perubahan stok mengikuti mekanisme manajemen stok (Tahap 5).</div>
