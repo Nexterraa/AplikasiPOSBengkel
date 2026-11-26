@@ -86,15 +86,10 @@
                                         <td class="ps-3">
                                             <div class="fw-semibold">{{ $d->nama_item }}</div>
                                             @if ($d->isJasa())
-                                                <span class="badge bg-info text-dark" style="font-size: 0.7rem;"><i class="bi bi-tools me-1"></i> Jasa</span>
+                                                <span class="badge bg-info text-dark" style="font-size: 0.7rem;">Jasa</span>
                                             @else
                                                 <span class="badge {{ $d->isPromo() ? 'bg-danger' : 'bg-secondary' }}" style="font-size: 0.7rem;">
-                                                    <i class="bi bi-box-seam me-1"></i> Part
-                                                    @if ($d->isPromo())
-                                                        • 🏷️ Promo
-                                                    @else
-                                                        • Normal
-                                                    @endif
+                                                    Sparepart • {{ $d->isPromo() ? 'Promo' : 'Normal' }}
                                                 </span>
                                             @endif
                                         </td>

@@ -31,20 +31,22 @@
         <a href="{{ route('transactions.index') }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left me-1"></i> Kembali ke Riwayat
         </a>
-        @if ($transaction->isBelumDibayar())
-            <a href="{{ route('transactions.edit', $transaction) }}" class="btn btn-warning btn-sm">
-                <i class="bi bi-pencil me-1"></i> Edit Transaksi
-            </a>
-            <a href="{{ route('transactions.payment', $transaction) }}" class="btn btn-success btn-sm">
-                <i class="bi bi-credit-card me-1"></i> Proses Pembayaran
-            </a>
-            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalBatalTransaksi">
-                <i class="bi bi-x-circle me-1"></i> Batalkan
-            </button>
-        @elseif ($transaction->isLunas())
-            <a href="{{ route('transactions.invoice', $transaction) }}" class="btn btn-primary btn-sm">
-                <i class="bi bi-printer me-1"></i> Cetak Invoice
-            </a>
+        @if (Auth::user()->isKasir())
+            @if (Auth::user()->isKasir() && $transaction->isBelumDibayar())
+                <a href="{{ route('transactions.edit', $transaction) }}" class="btn btn-warning btn-sm">
+                    <i class="bi bi-pencil me-1"></i> Edit Transaksi
+                </a>
+                <a href="{{ route('transactions.payment', $transaction) }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-credit-card me-1"></i> Proses Pembayaran
+                </a>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalBatalTransaksi">
+                    <i class="bi bi-x-circle me-1"></i> Batalkan
+                </button>
+            @elseif ($transaction->isLunas())
+                <a href="{{ route('transactions.invoice', $transaction) }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-printer me-1"></i> Cetak Invoice
+                </a>
+            @endif
         @endif
     </div>
 </div>
@@ -143,7 +145,7 @@
                                         @if ($d->isSparepart())
                                             @if ($d->isPromo())
                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                                    🏷️ Promo
+                                                    Promo
                                                 </span>
                                             @else
                                                 <span class="badge bg-light text-dark border">
@@ -212,7 +214,7 @@
     </div>
 </div>
 
-@if ($transaction->isBelumDibayar())
+@if (Auth::user()->isKasir() && $transaction->isBelumDibayar())
     <!-- Modal Konfirmasi Pembatalan Transaksi — hanya untuk yang BELUM DIBAYAR -->
     <div class="modal fade" id="modalBatalTransaksi" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">

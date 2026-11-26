@@ -55,29 +55,20 @@
                     </select>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="harga_beli" class="form-label fw-semibold">Harga Beli (Rp) <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" class="form-control @error('harga_beli') is-invalid @enderror" id="harga_beli" name="harga_beli" value="{{ old('harga_beli', 0) }}" required>
-                    @error('harga_beli')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
+                    <input type="number" step="0.01" class="form-control" id="harga_beli" name="harga_beli" value="{{ old('harga_beli', 0) }}" required>
                 </div>
 
-                <div class="col-md-4">
-                    <label for="harga_jual" class="form-label fw-semibold">Harga Jual Normal (Rp) <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" class="form-control @error('harga_jual') is-invalid @enderror" id="harga_jual" name="harga_jual" value="{{ old('harga_jual', 0) }}" required>
-                    @error('harga_jual')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
+                <div class="col-md-3">
+                    <label for="harga_jual" class="form-label fw-semibold">Harga Jual (Rp) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" class="form-control" id="harga_jual" name="harga_jual" value="{{ old('harga_jual', 0) }}" required>
                 </div>
 
-                <div class="col-md-4">
-                    <label for="promo_price" class="form-label fw-semibold">Harga Promo (Rp) <span class="text-muted fw-normal small">(Opsional)</span></label>
-                    <input type="number" step="0.01" class="form-control @error('promo_price') is-invalid @enderror" id="promo_price" name="promo_price" value="{{ old('promo_price') }}" placeholder="Kosongkan jika tidak ada promo">
-                    <div class="form-text text-muted small">Harus lebih murah dari harga normal jika diisi.</div>
-                    @error('promo_price')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
+                <div class="col-md-2">
+                    <label for="promo_price" class="form-label fw-semibold">Harga Promo (Rp)</label>
+                    <input type="number" step="0.01" class="form-control" id="promo_price" name="promo_price" value="{{ old('promo_price') }}" placeholder="Opsional">
+                    <div class="form-text text-muted small">Harus lebih rendah dari harga jual.</div>
                 </div>
 
                 <div class="col-md-6">

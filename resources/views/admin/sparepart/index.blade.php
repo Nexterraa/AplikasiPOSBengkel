@@ -72,6 +72,15 @@
                                 @endif
                             </td>
                             <td>
+                                @if ($sp->promo_price && $sp->promo_price > 0)
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-semibold">
+                                        Rp {{ number_format($sp->promo_price, 0, ',', '.') }}
+                                    </span>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
+                            <td>
                                 @if($sp->stok <= 0)
                                     <span class="badge bg-danger">Habis ({{ $sp->stok }})</span>
                                 @elseif($sp->stok <= $sp->stok_minimum)

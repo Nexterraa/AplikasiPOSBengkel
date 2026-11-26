@@ -8,6 +8,7 @@
     <style>
         body { min-height: 100vh; background-color: #f8f9fa; }
         .sidebar { width: 250px; }
+        .pagination { margin-bottom: 0; }
         @media (max-width: 767.98px) {
             .sidebar { width: 100%; }
         }

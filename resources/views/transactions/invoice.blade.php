@@ -1,198 +1,371 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice {{ $transaction->no_invoice ?? $transaction->no_transaksi }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
-@section('title', 'Invoice ' . $transaction->no_transaksi)
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            color: #111;
+            background: #e9ecef;
+        }
 
-@section('content')
-<!-- Navigasi Aksi Layar (Disembunyikan saat mencetak) -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 d-print-none">
+        /* Toolbar layar */
+        .toolbar {
+            background: #fff;
+            border-bottom: 1px solid #ccc;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .toolbar span { font-size: 13px; color: #555; }
+        .btn {
+            padding: 6px 14px;
+            font-size: 13px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 1px solid #aaa;
+            background: #f8f9fa;
+            text-decoration: none;
+            color: #333;
+        }
+        .btn-print { background: #0d6efd; color: #fff; border-color: #0d6efd; }
+        .btn + .btn { margin-left: 6px; }
+
+        /* Halaman invoice */
+        .page {
+            max-width: 800px;
+            margin: 24px auto 40px;
+            background: #fff;
+            padding: 32px 36px;
+            border: 1px solid #ccc;
+        }
+
+        /* Header: nama bengkel kiri, nomor invoice kanan */
+        .inv-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #111;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+        .bengkel-name { font-size: 20px; font-weight: bold; }
+        .bengkel-sub  { font-size: 11px; color: #555; margin-top: 3px; }
+        .inv-meta { text-align: right; }
+        .inv-meta .label  { font-size: 11px; color: #777; }
+        .inv-meta .nomor  { font-size: 15px; font-weight: bold; font-family: 'Courier New', monospace; }
+        .inv-meta .tanggal { font-size: 11px; color: #555; margin-top: 2px; }
+        .status-lunas {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 10px;
+            border: 1px solid #198754;
+            color: #198754;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 3px;
+            letter-spacing: .5px;
+        }
+
+        /* Info pelanggan & kendaraan */
+        .info-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 16px;
+        }
+        .info-col { flex: 1; }
+        .info-col h6 {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            color: #888;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 3px;
+        }
+        .info-col p { font-size: 13px; line-height: 1.6; }
+        .info-col .sub { font-size: 12px; color: #555; }
+
+        /* Keluhan */
+        .keluhan {
+            border-left: 3px solid #ffc107;
+            padding: 6px 10px;
+            background: #fffdf0;
+            margin-bottom: 16px;
+            font-size: 12px;
+            color: #555;
+        }
+        .keluhan strong { color: #333; }
+
+        /* Tabel item */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            font-size: 12px;
+        }
+        table thead th {
+            background: #f0f0f0;
+            border-top: 1px solid #bbb;
+            border-bottom: 1px solid #bbb;
+            padding: 7px 8px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: #444;
+        }
+        table thead th.r { text-align: right; }
+        table thead th.c { text-align: center; }
+        table tbody td { padding: 7px 8px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        table tbody td.r { text-align: right; }
+        table tbody td.c { text-align: center; color: #555; }
+        table tbody tr:last-child td { border-bottom: 1px solid #bbb; }
+
+        /* Subtotal di tfoot */
+        table tfoot td {
+            padding: 5px 8px;
+            font-size: 12px;
+            color: #555;
+        }
+        table tfoot .total-row td {
+            border-top: 2px solid #333;
+            font-size: 14px;
+            font-weight: bold;
+            color: #111;
+            padding-top: 8px;
+        }
+
+        /* Jenis item */
+        .jenis {
+            font-size: 10px;
+            padding: 1px 7px;
+            border-radius: 10px;
+            border: 1px solid;
+        }
+        .jenis-jasa  { border-color: #6ea8fe; color: #0a58ca; }
+        .jenis-part  { border-color: #aaa; color: #555; }
+        .jenis-promo { border-color: #ffc107; color: #856404; }
+
+        /* Bagian bawah: catatan kiri, ringkasan bayar kanan */
+        .inv-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 24px;
+            margin-top: 10px;
+        }
+
+        .footer-notes { flex: 1; font-size: 11.5px; color: #555; }
+        .footer-notes strong { display: block; color: #333; margin-bottom: 4px; }
+        .footer-notes ul { padding-left: 16px; }
+        .footer-notes li { margin-bottom: 2px; }
+
+        .summary-box { width: 240px; }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 12px;
+        }
+        .summary-row:last-child { border-bottom: none; }
+        .summary-row .s-label { color: #666; }
+        .summary-row .s-val   { font-weight: 600; }
+        .grand {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0 6px;
+            border-top: 2px solid #111;
+            border-bottom: 2px solid #111;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        /* Tanda tangan */
+        .sign { text-align: center; margin-top: 32px; padding-top: 6px; }
+        .sign .sign-line { border-top: 1px solid #333; display: inline-block; min-width: 150px; padding-top: 4px; font-size: 13px; font-weight: bold; }
+        .sign .sign-role { font-size: 11px; color: #777; margin-top: 2px; }
+
+        /* ═══ PRINT ═══ */
+        @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            body { background: #fff; font-size: 11.5px; }
+            .toolbar { display: none !important; }
+            .page { max-width: 100%; margin: 0; border: none; padding: 0; box-shadow: none; }
+            table tbody tr:nth-child(even) { background: none; }
+        }
+    </style>
+</head>
+<body>
+
+{{-- Toolbar layar --}}
+<div class="toolbar">
+    <span>Invoice &mdash; {{ $transaction->no_invoice ?? $transaction->no_transaksi }}</span>
     <div>
-        <h4 class="fw-bold mb-1"><i class="bi bi-printer me-2 text-primary"></i> Invoice Resmi Bengkel</h4>
-        <p class="text-muted mb-0 small">Invoice transaksi lunas <strong>{{ $transaction->no_transaksi }}</strong> siap dicetak atau disimpan.</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{{ route('transactions.show', $transaction) }}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i> Detail Transaksi
-        </a>
-        <a href="{{ route('transactions.create') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-cart-plus me-1"></i> Transaksi Baru
-        </a>
-        <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-sm" onclick="window.print()">
-            <i class="bi bi-printer-fill"></i> Cetak Invoice
-        </button>
+        <a href="{{ route('transactions.show', $transaction) }}" class="btn">Kembali</a>
+        <a href="{{ route('transactions.create') }}" class="btn">Transaksi Baru</a>
+        <button class="btn btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
     </div>
 </div>
 
-<!-- Container Invoice Cetak -->
-<div class="card border-0 shadow-sm rounded-3 invoice-container bg-white mx-auto p-4 p-md-5" style="max-width: 850px;">
-    <!-- Header Invoice -->
-    <div class="row align-items-center border-bottom pb-4 mb-4">
-        <div class="col-sm-7 mb-3 mb-sm-0">
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <i class="bi bi-wrench-adjustable text-warning fs-2"></i>
-                <h3 class="fw-bold text-dark mb-0 tracking-tight">POS BENGKEL MOTOR</h3>
-            </div>
-            <p class="text-muted small mb-0">Spesialis Servis Ringan, Tune Up, Ganti Oli & Sparepart Motor</p>
-            <p class="text-secondary small mb-0">Jl. Raya Bengkel No. 123 • Telp/WA: 0812-3456-7890</p>
+<div class="page">
+
+    {{-- Header --}}
+    <div class="inv-header">
+        <div>
+            <div class="bengkel-name">POS Bengkel Motor</div>
+            <div class="bengkel-sub">Jl. Raya Bengkel No. 123 &bull; Telp. 0812-3456-7890</div>
         </div>
-        <div class="col-sm-5 text-sm-end">
-            <span class="badge bg-success-subtle text-success border border-success px-3 py-2 fs-6 fw-bold text-uppercase mb-2 d-inline-block">
-                <i class="bi bi-check-circle-fill me-1"></i> LUNAS
-            </span>
-            <div class="small text-muted">Nomor Invoice:</div>
-            <div class="fs-5 fw-bold font-monospace text-primary">{{ $transaction->no_invoice ?? $transaction->no_transaksi }}</div>
-            <div class="small text-secondary">{{ $transaction->created_at->format('d/m/Y H:i') }} WIB</div>
+        <div class="inv-meta">
+            <div class="label">INVOICE</div>
+            <div class="nomor">{{ $transaction->no_invoice ?? $transaction->no_transaksi }}</div>
+            <div class="tanggal">
+                {{ optional($transaction->payment?->waktu_bayar ? \Carbon\Carbon::parse($transaction->payment->waktu_bayar) : $transaction->created_at)->format('d/m/Y H:i') }} WIB
+            </div>
+            <div><span class="status-lunas">LUNAS</span></div>
         </div>
     </div>
 
-    <!-- Informasi Pelanggan, Kendaraan, dan Kasir -->
-    <div class="row g-3 mb-4 text-small">
-        <div class="col-sm-4">
-            <div class="p-3 bg-light rounded-3 h-100 border">
-                <h6 class="fw-bold text-uppercase text-muted small mb-2"><i class="bi bi-person me-1"></i> Pelanggan</h6>
-                <div class="fw-bold">{{ $transaction->customer->name ?? '-' }}</div>
-                <div class="small text-secondary">{{ $transaction->customer->phone ?? '-' }}</div>
-            </div>
+    {{-- Info Pelanggan, Kendaraan, Pelaksana --}}
+    <div class="info-row">
+        <div class="info-col">
+            <h6>Pelanggan</h6>
+            <p><strong>{{ $transaction->customer->name ?? '-' }}</strong></p>
+            <p class="sub">{{ $transaction->customer->phone ?? '-' }}</p>
         </div>
-        <div class="col-sm-4">
-            <div class="p-3 bg-light rounded-3 h-100 border">
-                <h6 class="fw-bold text-uppercase text-muted small mb-2"><i class="bi bi-bicycle me-1"></i> Kendaraan</h6>
-                <div class="fw-bold font-monospace text-primary fs-6">{{ $transaction->vehicle->plate_number ?? '-' }}</div>
-                <div class="small text-secondary">{{ $transaction->vehicle->brand ?? '' }} {{ $transaction->vehicle->model ?? '' }} ({{ $transaction->vehicle->year ?? '-' }})</div>
-            </div>
+        <div class="info-col">
+            <h6>Kendaraan</h6>
+            <p><strong>{{ $transaction->vehicle->plate_number ?? '-' }}</strong></p>
+            <p class="sub">
+                {{ trim(($transaction->vehicle->brand ?? '') . ' ' . ($transaction->vehicle->model ?? '')) ?: '-' }}
+                @if($transaction->vehicle?->year) ({{ $transaction->vehicle->year }})@endif
+            </p>
         </div>
-        <div class="col-sm-4">
-            <div class="p-3 bg-light rounded-3 h-100 border">
-                <h6 class="fw-bold text-uppercase text-muted small mb-2"><i class="bi bi-info-circle me-1"></i> Pelaksana</h6>
-                <div class="small"><span class="text-muted">Kasir:</span> <strong>{{ $transaction->payment && $transaction->payment->user ? $transaction->payment->user->name : ($transaction->user->name ?? 'Kasir') }}</strong></div>
-                <div class="small"><span class="text-muted">Mekanik:</span> <strong>{{ $transaction->mekanik ? $transaction->mekanik->nama_mekanik : 'Tanpa Mekanik' }}</strong></div>
-            </div>
+        <div class="info-col">
+            <h6>Pelaksana</h6>
+            <p>Kasir: <strong>{{ $transaction->payment?->user?->name ?? ($transaction->user->name ?? '-') }}</strong></p>
+            <p class="sub">Mekanik: {{ $transaction->mekanik?->nama_mekanik ?? 'Tanpa Mekanik' }}</p>
         </div>
     </div>
 
-    @if ($transaction->keluhan)
-        <div class="mb-4 p-2 bg-light rounded border small">
-            <span class="text-muted fw-semibold">Keluhan / Catatan:</span> {{ $transaction->keluhan }}
-        </div>
+    {{-- Keluhan --}}
+    @if($transaction->keluhan)
+    <div class="keluhan">
+        <strong>Keluhan / Catatan:</strong> {{ $transaction->keluhan }}
+    </div>
     @endif
 
-    <!-- Tabel Rincian Jasa & Sparepart -->
-    <div class="table-responsive mb-4">
-        <table class="table table-bordered table-sm align-middle mb-0">
-            <thead class="table-light small text-uppercase">
-                <tr>
-                    <th class="text-center" style="width: 5%;">No</th>
-                    <th style="width: 45%;">Rincian Jasa / Sparepart</th>
-                    <th class="text-center" style="width: 15%;">Jenis</th>
-                    <th class="text-end" style="width: 15%;">Tarif / Harga</th>
-                    <th class="text-center" style="width: 8%;">Qty</th>
-                    <th class="text-end pe-3" style="width: 17%;">Subtotal</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($transaction->details as $idx => $d)
-                    <tr>
-                        <td class="text-center small">{{ $idx + 1 }}</td>
-                        <td>
-                            <div class="fw-semibold">{{ $d->nama_item }}</div>
-                        </td>
-                        <td class="text-center small">
-                            @if ($d->isJasa())
-                                <span class="badge bg-light text-dark border">Jasa</span>
-                            @elseif ($d->jenis_harga === 'promo')
-                                <span class="badge bg-danger text-white">Promo</span>
-                            @elseif ($d->jenis_harga === 'grosir')
-                                <span class="badge bg-primary text-white">Grosir</span>
-                            @else
-                                <span class="badge bg-light text-dark border">Satuan</span>
-                            @endif
-                        </td>
-                        <td class="text-end small">Rp {{ number_format($d->harga, 0, ',', '.') }}</td>
-                        <td class="text-center small">{{ $d->jumlah }}</td>
-                        <td class="text-end pe-3 fw-bold small">Rp {{ number_format($d->subtotal, 0, ',', '.') }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    {{-- Tabel Rincian --}}
+    @php
+        $totalJasa = 0;
+        $totalPart = 0;
+    @endphp
+    <table>
+        <thead>
+            <tr>
+                <th style="width:4%">No</th>
+                <th style="width:46%">Nama Item</th>
+                <th class="c" style="width:12%">Jenis</th>
+                <th class="r" style="width:16%">Harga</th>
+                <th class="c" style="width:8%">Qty</th>
+                <th class="r" style="width:14%">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($transaction->details as $i => $d)
+            @php
+                $d->isJasa() ? ($totalJasa += $d->subtotal) : ($totalPart += $d->subtotal);
+            @endphp
+            <tr>
+                <td class="c">{{ $i + 1 }}</td>
+                <td>{{ $d->nama_item }}</td>
+                <td class="c">
+                    @if($d->isJasa())
+                        <span class="jenis jenis-jasa">Jasa</span>
+                    @elseif($d->isPromo())
+                        <span class="jenis jenis-promo">Promo</span>
+                    @else
+                        <span class="jenis jenis-part">Part</span>
+                    @endif
+                </td>
+                <td class="r">{{ number_format($d->harga, 0, ',', '.') }}</td>
+                <td class="c">{{ $d->jumlah }}</td>
+                <td class="r"><strong>{{ number_format($d->subtotal, 0, ',', '.') }}</strong></td>
+            </tr>
+            @endforeach
+        </tbody>
+        <tfoot>
+            @if($totalJasa > 0 && $totalPart > 0)
+            <tr>
+                <td colspan="5" class="r" style="color:#777;">Subtotal Jasa</td>
+                <td class="r" style="color:#555;">{{ number_format($totalJasa, 0, ',', '.') }}</td>
+            </tr>
+            <tr>
+                <td colspan="5" class="r" style="color:#777;">Subtotal Sparepart</td>
+                <td class="r" style="color:#555;">{{ number_format($totalPart, 0, ',', '.') }}</td>
+            </tr>
+            @endif
+            <tr class="total-row">
+                <td colspan="5" class="r">Total</td>
+                <td class="r">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+            </tr>
+        </tfoot>
+    </table>
 
-    <!-- Ringkasan Total & Pembayaran -->
-    <div class="row justify-content-end mb-4">
-        <div class="col-sm-6">
-            <div class="p-3 bg-light rounded-3 border">
-                <div class="d-flex justify-content-between mb-1 small">
-                    <span class="text-muted">Total Tagihan:</span>
-                    <span class="fw-bold fs-6 text-dark">Rp {{ number_format($transaction->total, 0, ',', '.') }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1 small">
-                    <span class="text-muted">Metode Pembayaran:</span>
-                    <span class="fw-bold text-uppercase badge bg-secondary">{{ $transaction->payment->metode ?? 'CASH' }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-1 small">
-                    <span class="text-muted">Jumlah Diterima:</span>
-                    <span>Rp {{ number_format($transaction->payment->jumlah_diterima ?? $transaction->total, 0, ',', '.') }}</span>
-                </div>
-                <div class="d-flex justify-content-between small">
-                    <span class="text-muted">Kembalian:</span>
-                    <span class="fw-bold text-success">Rp {{ number_format($transaction->payment->kembalian ?? 0, 0, ',', '.') }}</span>
-                </div>
-                @if ($transaction->payment && $transaction->payment->catatan)
-                    <hr class="my-2">
-                    <div class="small text-muted">
-                        <span class="fw-semibold">Catatan:</span> {{ $transaction->payment->catatan }}
-                    </div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    <!-- Catatan & Tanda Tangan -->
-    <div class="row align-items-end mt-4 pt-3 border-top small text-muted">
-        <div class="col-8">
-            <p class="mb-1 fw-bold text-dark">Catatan Pelanggan:</p>
-            <ul class="mb-0 ps-3 small text-secondary">
-                <li>Terima kasih atas kepercayaan Anda menyervis di POS Bengkel Motor.</li>
-                <li>Garansi servis berlaku 7 (tujuh) hari kerja setelah tanggal invoice.</li>
-                <li>Barang/sparepart yang sudah dibeli tidak dapat ditukar atau dikembalikan kecuali cacat pabrik.</li>
+    {{-- Footer: catatan + ringkasan bayar --}}
+    <div class="inv-footer">
+        <div class="footer-notes">
+            <strong>Catatan:</strong>
+            <ul>
+                <li>Terima kasih telah mempercayakan servis kendaraan Anda.</li>
             </ul>
         </div>
-        <div class="col-4 text-center">
-            <div class="small text-muted mb-4">Hormat Kami,</div>
-            <div class="fw-bold text-dark pt-3 border-top d-inline-block px-3">
-                {{ $transaction->payment && $transaction->payment->user ? $transaction->payment->user->name : ($transaction->user->name ?? 'Kasir') }}
+
+        <div>
+            <div class="summary-box">
+                <div class="grand">
+                    <span>Total Tagihan</span>
+                    <span>Rp {{ number_format($transaction->total, 0, ',', '.') }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="s-label">Metode Bayar</span>
+                    <span class="s-val">{{ strtoupper($transaction->payment?->metode ?? 'Cash') }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="s-label">Diterima</span>
+                    <span class="s-val">Rp {{ number_format($transaction->payment?->jumlah_diterima ?? $transaction->total, 0, ',', '.') }}</span>
+                </div>
+                @if(strtolower($transaction->payment?->metode ?? 'cash') === 'cash')
+                <div class="summary-row">
+                    <span class="s-label">Kembalian</span>
+                    <span class="s-val">Rp {{ number_format($transaction->payment?->kembalian ?? 0, 0, ',', '.') }}</span>
+                </div>
+                @endif
+                @if($transaction->payment?->catatan)
+                <div class="summary-row">
+                    <span class="s-label">Catatan Bayar</span>
+                    <span class="s-val">{{ $transaction->payment->catatan }}</span>
+                </div>
+                @endif
             </div>
-            <div class="small text-muted">Kasir Bengkel</div>
+
+            <div class="sign">
+                <div style="font-size:11px; color:#777; margin-bottom:36px;">Hormat Kami,</div>
+                <div class="sign-line">{{ $transaction->payment?->user?->name ?? ($transaction->user->name ?? '-') }}</div>
+                <div class="sign-role">Kasir</div>
+            </div>
         </div>
     </div>
+
 </div>
-
-<!-- Print Stylesheet -->
-<style>
-@media print {
-    body {
-        background-color: #ffffff !important;
-        color: #000000 !important;
-    }
-    .navbar, .sidebar, footer, .d-print-none, .btn {
-        display: none !important;
-    }
-    .container-fluid, .col-md-9, .col-lg-10 {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-    .invoice-container {
-        box-shadow: none !important;
-        border: none !important;
-        max-width: 100% !important;
-        padding: 0 !important;
-    }
-    .badge {
-        border: 1px solid #333 !important;
-        color: #000 !important;
-        background-color: transparent !important;
-    }
-}
-</style>
-@endsection
-
+</body>
+</html>

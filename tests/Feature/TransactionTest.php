@@ -251,38 +251,18 @@ class TransactionTest extends TestCase
         $this->assertEquals(45000, $partDetail->subtotal);
     }
 
-    public function test_wholesale_pricing_rules_validation(): void
+    public function test_wholesale_pricing_is_rejected_when_disabled(): void
     {
-        // wholesale_min_qty adalah 5 untuk $this->sparepart (harga grosir 40.000)
-        // Jika qty hanya 3, harga grosir ditolak
         $payloadFail = [
-            'vehicle_id' => $this->vehicle->id,
-            'sparepart_items' => [
-                ['sparepart_id' => $this->sparepart->id, 'price_type' => 'grosir', 'qty' => 3],
-            ],
-        ];
-
-        $resFail = $this->actingAs($this->kasir)->post('/transactions', $payloadFail);
-        $resFail->assertSessionHasErrors('sparepart_items');
-        $this->assertDatabaseCount('transactions', 0);
-
-        // Jika qty 5, harga grosir diterima
-        $payloadPass = [
             'vehicle_id' => $this->vehicle->id,
             'sparepart_items' => [
                 ['sparepart_id' => $this->sparepart->id, 'price_type' => 'grosir', 'qty' => 5],
             ],
         ];
 
-        $resPass = $this->actingAs($this->kasir)->post('/transactions', $payloadPass);
-        $resPass->assertSessionHasNoErrors();
-
-        $transaction = Transaction::first();
-        // 40.000 * 5 = 200.000
-        $this->assertEquals(200000, $transaction->total);
-        $detail = $transaction->details()->where('item_type', 'sparepart')->first();
-        $this->assertEquals('grosir', $detail->jenis_harga);
-        $this->assertEquals(40000, $detail->harga);
+        $resFail = $this->actingAs($this->kasir)->post('/transactions', $payloadFail);
+        $resFail->assertSessionHasErrors('sparepart_items');
+        $this->assertDatabaseCount('transactions', 0);
     }
 
     public function test_promo_pricing_rules_validation(): void
@@ -520,7 +500,7 @@ class TransactionTest extends TestCase
         $this->assertEquals($stokAwal, $this->sparepart->fresh()->stok);
     }
 
-    public function test_paid_transaction_cancellation_restores_sparepart_stock_and_creates_stock_movement(): void
+    public function test_paid_transaction_cannot_be_cancelled(): void
     {
         // 1. Buat transaksi dengan 2 sparepart
         $trx = Transaction::create([
@@ -544,9 +524,6 @@ class TransactionTest extends TestCase
             'subtotal' => 90000,
         ]);
 
-        // Stok awal 20
-        $this->assertEquals(20, $this->sparepart->fresh()->stok);
-
         // 2. Bayar transaksi sehingga status lunas dan stok berkurang menjadi 18
         $this->actingAs($this->kasir)->post(route('transactions.pay', $trx), [
             'metode' => 'cash',
@@ -556,29 +533,14 @@ class TransactionTest extends TestCase
         $this->assertEquals('lunas', $trx->fresh()->status);
         $this->assertEquals(18, $this->sparepart->fresh()->stok);
 
-        // 3. Batalkan transaksi lunas
+        // 3. Coba batalkan transaksi lunas -> harus ditolak
         $response = $this->actingAs($this->kasir)->post(route('transactions.cancel', $trx), [
-            'alasan_batal' => 'Pelanggan minta refund karena salah tipe oli',
+            'alasan_batal' => 'Pelanggan minta refund',
         ]);
 
-        $response->assertRedirect(route('transactions.show', $trx));
-        $response->assertSessionHas('success');
-
-        // Status berubah menjadi dibatalkan
-        $this->assertEquals('dibatalkan', $trx->fresh()->status);
-        $this->assertEquals('Pelanggan minta refund karena salah tipe oli', $trx->fresh()->alasan_batal);
-
-        // Stok sparepart otomatis dikembalikan (18 + 2 = 20)
-        $this->assertEquals(20, $this->sparepart->fresh()->stok);
-
-        // Catatan stock movement pembalikan stok tersimpan
-        $this->assertDatabaseHas('stock_movements', [
-            'sparepart_id' => $this->sparepart->id,
-            'jenis' => 'masuk',
-            'jumlah' => 2,
-            'stok_sebelum' => 18,
-            'stok_sesudah' => 20,
-        ]);
+        $response->assertSessionHas('error');
+        $this->assertEquals('lunas', $trx->fresh()->status);
+        $this->assertEquals(18, $this->sparepart->fresh()->stok);
     }
 
     public function test_cancelled_transaction_cannot_be_cancelled_again(): void

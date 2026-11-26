@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Kategori;
 use App\Models\Sparepart;
+use App\Models\TransactionDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -55,8 +56,6 @@ class SparepartController extends Controller
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
             'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
-            'wholesale_price' => ['nullable', 'numeric', 'min:0', 'required_with:wholesale_min_qty'],
-            'wholesale_min_qty' => ['nullable', 'integer', 'min:1', 'required_with:wholesale_price'],
             'stok' => ['required', 'integer', 'min:0'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
         ], [
@@ -78,13 +77,11 @@ class SparepartController extends Controller
         Sparepart::create([
             'kode_sparepart' => $kodeSparepart,
             'nama_sparepart' => $validated['nama_sparepart'],
-            'merek' => $validated['merek'] ?? null,
+            'merek' => $validated['merek'],
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
             'promo_price' => $validated['promo_price'] ?? null,
-            'wholesale_price' => $validated['wholesale_price'] ?? null,
-            'wholesale_min_qty' => $validated['wholesale_min_qty'] ?? null,
             'stok' => $validated['stok'],
             'stok_minimum' => $validated['stok_minimum'],
             'is_active' => true,
@@ -110,8 +107,6 @@ class SparepartController extends Controller
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
             'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
-            'wholesale_price' => ['nullable', 'numeric', 'min:0', 'required_with:wholesale_min_qty'],
-            'wholesale_min_qty' => ['nullable', 'integer', 'min:1', 'required_with:wholesale_price'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
         ], [
@@ -126,13 +121,11 @@ class SparepartController extends Controller
         $sparepart->update([
             'kode_sparepart' => strtoupper($validated['kode_sparepart']),
             'nama_sparepart' => $validated['nama_sparepart'],
-            'merek' => $validated['merek'] ?? null,
+            'merek' => $validated['merek'],
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
             'promo_price' => $validated['promo_price'] ?? null,
-            'wholesale_price' => $validated['wholesale_price'] ?? null,
-            'wholesale_min_qty' => $validated['wholesale_min_qty'] ?? null,
             'stok_minimum' => $validated['stok_minimum'],
             'is_active' => $validated['is_active'],
         ]);
@@ -142,12 +135,16 @@ class SparepartController extends Controller
 
     public function destroy(Sparepart $sparepart): RedirectResponse
     {
-        try {
-            $sparepart->delete();
-            return back()->with('success', 'Data sparepart berhasil dihapus.');
-        } catch (\Exception $e) {
+        $terikatTransaksi = TransactionDetail::where('sparepart_id', $sparepart->id)->exists();
+        $terikatStok = $sparepart->stockMovements()->exists();
+
+        if ($terikatTransaksi || $terikatStok) {
             return back()->with('error', 'Data sparepart tidak dapat dihapus karena masih terkait dengan data transaksi atau stok.');
         }
+
+        $sparepart->delete();
+
+        return back()->with('success', 'Data sparepart berhasil dihapus.');
     }
 }
 

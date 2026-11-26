@@ -6,7 +6,15 @@
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h4 class="fw-bold mb-1"><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i> Laporan Transaksi</h4>
-        <p class="text-muted mb-0 small">Pantau rekap omzet, jumlah transaksi, dan riwayat pembayaran transaksi yang telah lunas.</p>
+        <p class="text-muted mb-0 small">Pantau rekap omzet, jumlah transaksi, dan cetak laporan per bulan atau rentang tanggal.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ route('admin.reports.export.excel', request()->only(['bulan', 'tanggal_mulai', 'tanggal_akhir'])) }}" class="btn btn-success btn-sm shadow-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+        </a>
+        <a href="{{ route('admin.reports.export.pdf', request()->only(['bulan', 'tanggal_mulai', 'tanggal_akhir'])) }}" target="_blank" class="btn btn-danger btn-sm shadow-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
+        </a>
     </div>
 </div>
 
@@ -85,26 +93,33 @@
     </div>
 </div>
 
-<!-- Form Filter Periode Tanggal -->
+<!-- Form Filter Periode Bulan / Tanggal -->
 <div class="card border-0 shadow-sm rounded-3 mb-4">
-    <div class="card-header bg-white fw-bold py-3 border-bottom d-flex align-items-center">
-        <i class="bi bi-funnel me-2 text-primary"></i> Filter Periode Laporan
+    <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><i class="bi bi-funnel me-2 text-primary"></i> Filter Periode Laporan</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            Aktif: {{ $periodeLabel }}
+        </span>
     </div>
     <div class="card-body p-3">
         <form method="GET" action="{{ route('admin.reports.index') }}" class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label for="tanggal_mulai" class="form-label small fw-semibold text-muted">Tanggal Mulai</label>
+            <div class="col-md-3">
+                <label for="bulan" class="form-label small fw-semibold text-muted">Pilih Bulan (Per Bulan)</label>
+                <input type="month" name="bulan" id="bulan" class="form-control @error('bulan') is-invalid @enderror" value="{{ $bulan }}">
+            </div>
+            <div class="col-md-3">
+                <label for="tanggal_mulai" class="form-label small fw-semibold text-muted">Atau Tanggal Mulai</label>
                 <input type="date" name="tanggal_mulai" id="tanggal_mulai" class="form-control @error('tanggal_mulai') is-invalid @enderror" value="{{ $tanggalMulai }}">
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label for="tanggal_akhir" class="form-label small fw-semibold text-muted">Tanggal Akhir</label>
                 <input type="date" name="tanggal_akhir" id="tanggal_akhir" class="form-control @error('tanggal_akhir') is-invalid @enderror" value="{{ $tanggalAkhir }}">
             </div>
-            <div class="col-md-4 d-flex gap-2">
+            <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-filter me-1"></i> Terapkan Filter
+                    <i class="bi bi-filter me-1"></i> Terapkan
                 </button>
-                @if ($tanggalMulai || $tanggalAkhir)
+                @if ($bulan || $tanggalMulai || $tanggalAkhir)
                     <a href="{{ route('admin.reports.index') }}" class="btn btn-outline-secondary" title="Reset Filter">
                         <i class="bi bi-x-circle me-1"></i> Reset
                     </a>
@@ -116,13 +131,11 @@
 
 <!-- Tabel Laporan Transaksi -->
 <div class="card border-0 shadow-sm rounded-3">
-    <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
+    <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span><i class="bi bi-list-check me-2 text-primary"></i> Daftar Transaksi Berhasil</span>
-        @if ($tanggalMulai || $tanggalAkhir)
-            <span class="badge bg-light text-dark border small">
-                Periode: {{ $tanggalMulai ? \Carbon\Carbon::parse($tanggalMulai)->format('d/m/Y') : 'Awal' }} s.d. {{ $tanggalAkhir ? \Carbon\Carbon::parse($tanggalAkhir)->format('d/m/Y') : 'Sekarang' }}
-            </span>
-        @endif
+        <span class="badge bg-light text-dark border small">
+            Periode: {{ $periodeLabel }}
+        </span>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -147,7 +160,7 @@
                                 {{ $trx->no_transaksi }}
                             </td>
                             <td class="small text-muted">
-                                {{ $trx->created_at->format('d/m/Y H:i') }}
+                                {{ $trx->payment && $trx->payment->waktu_bayar ? $trx->payment->waktu_bayar->format('d/m/Y H:i') : $trx->created_at->format('d/m/Y H:i') }}
                             </td>
                             <td>
                                 <div class="fw-semibold">{{ $trx->customer->name ?? '-' }}</div>
@@ -206,3 +219,30 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inputBulan = document.getElementById('bulan');
+    const inputMulai = document.getElementById('tanggal_mulai');
+    const inputAkhir = document.getElementById('tanggal_akhir');
+
+    if (inputBulan && inputMulai && inputAkhir) {
+        inputBulan.addEventListener('change', function () {
+            if (this.value) {
+                inputMulai.value = '';
+                inputAkhir.value = '';
+            }
+        });
+
+        [inputMulai, inputAkhir].forEach(el => {
+            el.addEventListener('change', function () {
+                if (this.value) {
+                    inputBulan.value = '';
+                }
+            });
+        });
+    }
+});
+</script>
+@endpush

@@ -3,30 +3,6 @@
 @section('title', 'Transaksi Baru')
 
 @section('content')
-<style>
-    .trx-table th {
-        font-size: 0.75rem;
-        letter-spacing: 0.5px;
-        font-weight: 700;
-        background-color: #f8f9fa;
-        white-space: nowrap;
-    }
-    .trx-table td {
-        vertical-align: middle;
-        padding-top: 0.65rem;
-        padding-bottom: 0.65rem;
-    }
-    .input-qty-box {
-        max-width: 65px;
-        margin: 0 auto;
-        font-weight: 600;
-    }
-    .price-display {
-        font-variant-numeric: tabular-nums;
-        line-height: 1.2;
-    }
-</style>
-
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h4 class="fw-bold mb-1"><i class="bi bi-cart-plus me-2 text-primary"></i> Transaksi Baru</h4>
@@ -239,14 +215,14 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 trx-table" id="tableJasa">
-                            <thead class="table-light text-secondary small text-uppercase">
+                        <table class="table table-hover align-middle mb-0" id="tableJasa">
+                            <thead class="table-light">
                                 <tr>
-                                    <th class="ps-3" style="width: 44%;">Nama Jasa Servis</th>
-                                    <th class="text-end" style="width: 20%;">Tarif Satuan</th>
-                                    <th class="text-center" style="width: 12%;">Qty</th>
-                                    <th class="text-end" style="width: 19%;">Subtotal</th>
-                                    <th class="text-center" style="width: 5%;"></th>
+                                    <th class="ps-3" style="width: 45%;">Nama Jasa Servis</th>
+                                    <th class="text-end" style="width: 25%;">Tarif (Rp)</th>
+                                    <th class="text-center" style="width: 15%;">Qty</th>
+                                    <th class="text-end" style="width: 25%;">Subtotal (Rp)</th>
+                                    <th class="text-center" style="width: 10%;"></th>
                                 </tr>
                             </thead>
                             <tbody id="jasaRowsContainer">
@@ -263,25 +239,22 @@
             <!-- Card 2: Sparepart & Produk -->
             <div class="card border-0 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
-                    <span class="d-flex align-items-center gap-2">
-                        <i class="bi bi-box-seam text-primary fs-5"></i> 
-                        <span>Sparepart & Produk</span>
-                    </span>
-                    <button type="button" class="btn btn-sm btn-primary px-3 fw-semibold shadow-xs" id="btnAddSparepart">
-                        <i class="bi bi-plus-lg me-1"></i> Tambah Sparepart
+                    <span><i class="bi bi-box-seam me-2 text-primary"></i> Sparepart & Produk</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddSparepart">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Sparepart
                     </button>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 trx-table" id="tableSparepart">
-                            <thead class="table-light text-secondary small text-uppercase">
+                        <table class="table table-hover align-middle mb-0" id="tableSparepart">
+                            <thead class="table-light">
                                 <tr>
-                                    <th class="ps-3" style="width: 38%;">Sparepart</th>
-                                    <th style="width: 18%;">Tipe Harga</th>
-                                    <th class="text-end" style="width: 17%;">Harga Satuan</th>
+                                    <th class="ps-3" style="width: 35%;">Sparepart</th>
+                                    <th style="width: 20%;">Jenis Harga</th>
+                                    <th class="text-end" style="width: 20%;">Harga (Rp)</th>
                                     <th class="text-center" style="width: 10%;">Qty</th>
-                                    <th class="text-end" style="width: 13%;">Subtotal</th>
-                                    <th class="text-center" style="width: 4%;"></th>
+                                    <th class="text-end" style="width: 20%;">Subtotal (Rp)</th>
+                                    <th class="text-center" style="width: 5%;"></th>
                                 </tr>
                             </thead>
                             <tbody id="sparepartRowsContainer">
@@ -290,8 +263,7 @@
                         </table>
                     </div>
                     <div id="emptySparepartMessage" class="p-4 text-center text-muted small">
-                        <div class="mb-2"><i class="bi bi-box-seam text-secondary fs-3"></i></div>
-                        Belum ada sparepart yang ditambahkan. Klik <strong class="text-primary">+ Tambah Sparepart</strong> di atas jika ada penggantian suku cadang.
+                        Belum ada sparepart yang ditambahkan. Klik <strong>+ Tambah Sparepart</strong> di atas jika ada penggantian part.
                     </div>
                 </div>
             </div>
@@ -452,21 +424,38 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(res => res.json())
                 .then(data => {
                     if (data.found) {
-                        tampilkanKendaraanDitemukan(data);
-                    } else {
-                        // Jika tidak ditemukan, beri opsi langsung aktifkan switch kendaraan baru
-                        infoSearchStatus.innerHTML = `✗ Plat <strong>${plat.toUpperCase()}</strong> belum terdaftar. <a href="#" id="linkSwitchBaru" class="text-primary fw-semibold">Daftarkan sebagai kendaraan baru?</a>`;
-                        infoSearchStatus.className = 'form-text small text-warning';
-                        btnResetCari.style.display = 'inline-block';
-
-                        const linkSwitch = document.getElementById('linkSwitchBaru');
-                        if (linkSwitch) {
-                            linkSwitch.addEventListener('click', function (e) {
-                                e.preventDefault();
-                                toggleNewVehicle.checked = true;
-                                updateVehicleMode();
+                        if (data.results && data.results.length > 1) {
+                            tampilkanKendaraanDitemukan(data.results[0]);
+                            infoSearchStatus.textContent = `Ditemukan ${data.results.length} kendaraan. Pilih yang sesuai: `;
+                            infoSearchStatus.className = 'form-text small text-primary';
+                            data.results.forEach(function (item) {
+                                const btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'btn btn-outline-primary btn-sm py-0 px-2 me-1 mt-1';
+                                btn.textContent = item.plate;
+                                btn.addEventListener('click', function () {
+                                    tampilkanKendaraanDitemukan(item);
+                                });
+                                infoSearchStatus.appendChild(btn);
                             });
+                        } else {
+                            tampilkanKendaraanDitemukan(data);
                         }
+                    } else {
+                        // Jika tidak ditemukan, beri opsi langsung aktifkan switch kendaraan baru (aman dari XSS)
+                        infoSearchStatus.textContent = `Plat ${plat.toUpperCase()} belum terdaftar. `;
+                        const linkSwitch = document.createElement('a');
+                        linkSwitch.href = '#';
+                        linkSwitch.className = 'text-primary fw-semibold';
+                        linkSwitch.textContent = 'Daftarkan sebagai kendaraan baru?';
+                        linkSwitch.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            toggleNewVehicle.checked = true;
+                            updateVehicleMode();
+                        });
+                        infoSearchStatus.appendChild(linkSwitch);
+                        infoSearchStatus.className = 'form-text small text-danger';
+                        btnResetCari.style.display = 'inline-block';
                     }
                 })
                 .catch(() => {
@@ -512,13 +501,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 </select>
             </td>
             <td class="text-end">
-                <div class="jasa-price-label fw-semibold text-dark price-display">Rp 0</div>
+                <span class="jasa-price-label text-muted">0</span>
             </td>
             <td class="text-center">
-                <input type="number" name="jasa_items[${jasaIndex}][qty]" class="form-control form-control-sm text-center input-jasa-qty input-qty-box" value="1" min="1">
+                <input type="number" name="jasa_items[${jasaIndex}][qty]" class="form-control form-control-sm text-center input-jasa-qty" value="1" min="1">
             </td>
-            <td class="text-end fw-bold text-dark">
-                <div class="jasa-subtotal-label price-display">Rp 0</div>
+            <td class="text-end fw-bold">
+                <span class="jasa-subtotal-label">0</span>
             </td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -543,8 +532,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const qty = Math.max(1, parseInt(qtyInput.value) || 1);
             const subtotal = price * qty;
 
-            priceLabel.textContent = 'Rp ' + price.toLocaleString('id-ID');
-            subtotalLabel.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
+            priceLabel.textContent = price.toLocaleString('id-ID');
+            subtotalLabel.textContent = subtotal.toLocaleString('id-ID');
             recalculateTotals();
         }
 
@@ -568,12 +557,12 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderSparepartOptions() {
         let options = '<option value="">-- Pilih Sparepart --</option>';
         spareparts.forEach(p => {
-            const promoBadge = (p.promo_price && p.promo_price > 0) ? ' [🏷️ Promo]' : '';
+            const promoTag = (p.promo_price && p.promo_price > 0) ? ' [Promo]' : '';
             options += `<option value="${p.id}" 
                 data-satuan="${p.harga_jual}" 
                 data-stok="${p.stok}"
                 data-promo-price="${p.promo_price || ''}">
-                ${p.nama_sparepart}${promoBadge} (Stok: ${p.stok})
+                ${p.nama_sparepart}${promoTag} (Stok: ${p.stok})
             </option>`;
         });
         return options;
@@ -581,32 +570,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
     btnAddSparepart.addEventListener('click', function () {
         emptySparepartMsg.style.display = 'none';
-        const currentIndex = sparepartIndex;
-        const rowId = `sparepart_row_${currentIndex}`;
+        const rowId = `sparepart_row_${sparepartIndex}`;
         const tr = document.createElement('tr');
         tr.id = rowId;
-        tr.setAttribute('data-index', currentIndex);
         tr.innerHTML = `
             <td class="ps-3">
-                <select name="sparepart_items[${currentIndex}][sparepart_id]" class="form-select form-select-sm select-sparepart" required>
+                <select name="sparepart_items[${sparepartIndex}][sparepart_id]" class="form-select form-select-sm select-sparepart" required>
                     ${renderSparepartOptions()}
                 </select>
-                <div class="small stock-indicator mt-1"></div>
+                <div class="small text-muted stock-indicator mt-1"></div>
             </td>
             <td>
-                <div class="price-type-cell">
-                    <span class="text-muted small">-</span>
-                    <input type="hidden" name="sparepart_items[${currentIndex}][price_type]" value="satuan">
-                </div>
+                <select name="sparepart_items[${sparepartIndex}][price_type]" class="form-select form-select-sm select-price-type">
+                    <option value="satuan">Harga Normal</option>
+                    <option value="promo" disabled>Promo (Tidak Ada)</option>
+                </select>
             </td>
             <td class="text-end">
-                <div class="sparepart-price-label text-muted small">-</div>
+                <span class="sparepart-price-label text-muted">Rp 0</span>
             </td>
             <td class="text-center">
-                <input type="number" name="sparepart_items[${currentIndex}][qty]" class="form-control form-control-sm text-center input-sparepart-qty input-qty-box" value="1" min="1">
+                <input type="number" name="sparepart_items[${sparepartIndex}][qty]" class="form-control form-control-sm text-center input-sparepart-qty" value="1" min="1">
             </td>
-            <td class="text-end fw-bold text-dark">
-                <div class="sparepart-subtotal-label price-display">Rp 0</div>
+            <td class="text-end fw-bold">
+                <span class="sparepart-subtotal-label">Rp 0</span>
             </td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -614,26 +601,25 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
         sparepartContainer.appendChild(tr);
         sparepartIndex++;
-        bindSparepartRowEvents(tr, currentIndex);
+        bindSparepartRowEvents(tr);
         recalculateTotals();
     });
 
-    function bindSparepartRowEvents(row, rowIndex) {
+    function bindSparepartRowEvents(row) {
         const selectPart = row.querySelector('.select-sparepart');
-        const priceTypeCell = row.querySelector('.price-type-cell');
+        const selectPriceType = row.querySelector('.select-price-type');
         const qtyInput = row.querySelector('.input-sparepart-qty');
         const priceLabel = row.querySelector('.sparepart-price-label');
         const subtotalLabel = row.querySelector('.sparepart-subtotal-label');
         const stockIndicator = row.querySelector('.stock-indicator');
         const btnRemove = row.querySelector('.btn-remove-row');
 
-        function updateOptionsAndPrice() {
+        function updateOptionsAndPrice(isManualPriceChange = false) {
             const opt = selectPart.options[selectPart.selectedIndex];
             if (!opt || !opt.value) {
-                stockIndicator.innerHTML = '';
-                priceTypeCell.innerHTML = `<span class="text-muted small">-</span><input type="hidden" name="sparepart_items[${rowIndex}][price_type]" value="satuan">`;
-                priceLabel.innerHTML = `<span class="text-muted small">-</span>`;
+                priceLabel.textContent = 'Rp 0';
                 subtotalLabel.textContent = 'Rp 0';
+                stockIndicator.innerHTML = '';
                 recalculateTotals();
                 return;
             }
@@ -643,59 +629,54 @@ document.addEventListener('DOMContentLoaded', function () {
             const promoPrice = parseFloat(opt.getAttribute('data-promo-price')) || null;
             const hasPromo = (promoPrice && promoPrice > 0 && promoPrice < satuanPrice);
 
-            // Update badge stok
-            stockIndicator.innerHTML = `<span class="badge bg-light text-secondary border"><i class="bi bi-box me-1"></i>Stok: ${stock} unit</span>`;
+            qtyInput.max = stock;
 
-            // Cek pilihan type harga saat ini
-            const existingSelect = priceTypeCell.querySelector('.select-price-type');
-            let currentType = existingSelect ? existingSelect.value : (hasPromo ? 'promo' : 'satuan');
+            const optPromo = selectPriceType.querySelector('option[value="promo"]');
 
             if (hasPromo) {
-                priceTypeCell.innerHTML = `
-                    <select name="sparepart_items[${rowIndex}][price_type]" class="form-select form-select-sm select-price-type border-danger text-danger fw-bold bg-danger-subtle">
-                        <option value="promo" ${currentType === 'promo' ? 'selected' : ''}>🏷️ Promo</option>
-                        <option value="satuan" ${currentType === 'satuan' ? 'selected' : ''} class="text-dark">Normal</option>
-                    </select>
-                `;
-                const newSelect = priceTypeCell.querySelector('.select-price-type');
-                newSelect.addEventListener('change', updateOptionsAndPrice);
+                optPromo.disabled = false;
+                optPromo.textContent = `Promo (Rp ${promoPrice.toLocaleString('id-ID')})`;
+                stockIndicator.innerHTML = `Tersedia: ${stock} unit <span class="badge bg-danger-subtle text-danger ms-1">Promo Aktif</span>`;
+                if (!isManualPriceChange && !selectPriceType.dataset.manual) {
+                    selectPriceType.value = 'promo';
+                }
             } else {
-                priceTypeCell.innerHTML = `
-                    <span class="badge bg-light text-secondary border px-2 py-1"><i class="bi bi-tag me-1"></i>Normal</span>
-                    <input type="hidden" name="sparepart_items[${rowIndex}][price_type]" value="satuan">
-                `;
-                currentType = 'satuan';
+                optPromo.disabled = true;
+                optPromo.textContent = 'Promo (Tidak Ada)';
+                stockIndicator.textContent = `Tersedia: ${stock} unit`;
+                selectPriceType.value = 'satuan';
             }
 
-            // Validasi Qty terhadap Stok
             let qty = Math.max(1, parseInt(qtyInput.value) || 1);
-            if (stock > 0 && qty > stock) {
+            if (qty > stock) {
                 qty = stock;
                 qtyInput.value = qty;
             }
-            qtyInput.max = stock > 0 ? stock : 1;
 
-            // Hitung harga aktif
-            let activePrice = (currentType === 'promo' && hasPromo) ? promoPrice : satuanPrice;
-
-            if (currentType === 'promo' && hasPromo) {
-                priceLabel.innerHTML = `
-                    <div class="fw-bold text-danger price-display">Rp ${promoPrice.toLocaleString('id-ID')}</div>
-                    <del class="text-muted small price-display">Rp ${satuanPrice.toLocaleString('id-ID')}</del>
-                `;
+            let price = satuanPrice;
+            if (selectPriceType.value === 'promo' && hasPromo) {
+                price = promoPrice;
+                priceLabel.innerHTML = `<span class="text-danger fw-bold">Rp ${price.toLocaleString('id-ID')}</span><div class="text-muted small text-decoration-line-through">Rp ${satuanPrice.toLocaleString('id-ID')}</div>`;
             } else {
-                priceLabel.innerHTML = `
-                    <div class="fw-semibold text-dark price-display">Rp ${satuanPrice.toLocaleString('id-ID')}</div>
-                `;
+                priceLabel.innerHTML = `<span class="fw-semibold text-dark">Rp ${price.toLocaleString('id-ID')}</span>`;
             }
 
-            const subtotal = activePrice * qty;
+            const subtotal = price * qty;
             subtotalLabel.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
             recalculateTotals();
         }
 
-        selectPart.addEventListener('change', updateOptionsAndPrice);
-        qtyInput.addEventListener('input', updateOptionsAndPrice);
+        selectPart.addEventListener('change', function () {
+            selectPriceType.removeAttribute('data-manual');
+            updateOptionsAndPrice(false);
+        });
+        selectPriceType.addEventListener('change', function () {
+            selectPriceType.setAttribute('data-manual', 'true');
+            updateOptionsAndPrice(true);
+        });
+        qtyInput.addEventListener('input', function () {
+            updateOptionsAndPrice(true);
+        });
 
         btnRemove.addEventListener('click', function () {
             row.remove();
@@ -733,12 +714,11 @@ document.addEventListener('DOMContentLoaded', function () {
             const sel = row.querySelector('.select-sparepart');
             if (sel && sel.value) {
                 const opt = sel.options[sel.selectedIndex];
-                const satuanPrice = parseFloat(opt.getAttribute('data-satuan')) || 0;
-                const promoPrice = parseFloat(opt.getAttribute('data-promo-price')) || null;
-                const typeInput = row.querySelector('[name$="[price_type]"]');
-                const priceType = typeInput ? typeInput.value : 'satuan';
-
-                let price = (priceType === 'promo' && promoPrice) ? promoPrice : satuanPrice;
+                const priceType = row.querySelector('.select-price-type').value;
+                let price = parseFloat(opt.getAttribute('data-satuan')) || 0;
+                if (priceType === 'promo' && opt.getAttribute('data-promo-price')) {
+                    price = parseFloat(opt.getAttribute('data-promo-price'));
+                }
                 const qty = parseInt(row.querySelector('.input-sparepart-qty').value) || 1;
                 totalSparepart += price * qty;
             }

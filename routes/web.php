@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
 
         // Laporan Transaksi / Penjualan
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+        Route::get('reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
         Route::get('reports/{transaction}', [ReportController::class, 'show'])->name('reports.show');
     });
 
@@ -84,19 +86,19 @@ Route::middleware('auth')->group(function () {
         Route::resource('vehicles', VehicleController::class);
     });
 
-    // 1. Transaksi Baru (Hanya Kasir — ditaruh sebelum wildcard {transaction})
+    // 1. Transaksi Baru, Pembayaran & Invoice (Khusus Kasir)
     Route::middleware('role:kasir')->group(function () {
         Route::get('transactions/create', [TransactionController::class, 'create'])->name('transactions.create');
         Route::post('transactions', [TransactionController::class, 'store'])->name('transactions.store');
+        Route::get('transactions/{transaction}/payment', [PaymentController::class, 'create'])->name('transactions.payment');
+        Route::post('transactions/{transaction}/pay', [PaymentController::class, 'store'])->name('transactions.pay');
+        Route::get('transactions/{transaction}/invoice', [PaymentController::class, 'invoice'])->name('transactions.invoice');
     });
 
     // 2. Daftar & Detail Transaksi (Admin & Kasir)
     Route::middleware('role:admin,kasir')->group(function () {
         Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
         Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
-        Route::get('transactions/{transaction}/payment', [PaymentController::class, 'create'])->name('transactions.payment');
-        Route::post('transactions/{transaction}/pay', [PaymentController::class, 'store'])->name('transactions.pay');
-        Route::get('transactions/{transaction}/invoice', [PaymentController::class, 'invoice'])->name('transactions.invoice');
     });
 
     // 3. Edit, Batal & AJAX Kendaraan (Hanya Kasir)

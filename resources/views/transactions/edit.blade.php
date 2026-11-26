@@ -151,8 +151,8 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3" style="width: 35%;">Sparepart</th>
-                                    <th style="width: 20%;">Pilihan Harga</th>
-                                    <th class="text-end" style="width: 20%;">Harga Satuan</th>
+                                    <th style="width: 20%;">Jenis Harga</th>
+                                    <th class="text-end" style="width: 20%;">Harga (Rp)</th>
                                     <th class="text-center" style="width: 10%;">Qty</th>
                                     <th class="text-end" style="width: 20%;">Subtotal (Rp)</th>
                                     <th class="text-center" style="width: 5%;"></th>
@@ -301,7 +301,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let options = '<option value="">-- Pilih Sparepart --</option>';
         spareparts.forEach(p => {
             const isSel = (p.id == selectedId) ? 'selected' : '';
-            const promoTag = p.promo_price ? ' [🏷️ Promo]' : '';
+            const promoTag = (p.promo_price && p.promo_price > 0) ? ' [Promo]' : '';
             options += `<option value="${p.id}" 
                 data-satuan="${p.harga_jual}" 
                 data-stok="${p.stok}"
@@ -326,17 +326,17 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>
                 <select name="sparepart_items[${sparepartIndex}][price_type]" class="form-select form-select-sm select-price-type">
                     <option value="satuan" ${initialPriceType === 'satuan' ? 'selected' : ''}>Harga Normal</option>
-                    <option value="promo" ${initialPriceType === 'promo' ? 'selected' : ''} disabled>Promo</option>
+                    <option value="promo" ${initialPriceType === 'promo' ? 'selected' : ''} disabled>Promo (Tidak Ada)</option>
                 </select>
             </td>
             <td class="text-end">
-                <span class="sparepart-price-label text-muted">0</span>
+                <span class="sparepart-price-label text-muted">Rp 0</span>
             </td>
             <td class="text-center">
                 <input type="number" name="sparepart_items[${sparepartIndex}][qty]" class="form-control form-control-sm text-center input-sparepart-qty" value="${initialQty}" min="1">
             </td>
             <td class="text-end fw-bold">
-                <span class="sparepart-subtotal-label">0</span>
+                <span class="sparepart-subtotal-label">Rp 0</span>
             </td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -364,9 +364,9 @@ document.addEventListener('DOMContentLoaded', function () {
         function updateOptionsAndPrice() {
             const opt = selectPart.options[selectPart.selectedIndex];
             if (!opt || !opt.value) {
-                priceLabel.textContent = '0';
-                subtotalLabel.textContent = '0';
-                stockIndicator.textContent = '';
+                priceLabel.textContent = 'Rp 0';
+                subtotalLabel.textContent = 'Rp 0';
+                stockIndicator.innerHTML = '';
                 recalculateTotals();
                 return;
             }
@@ -374,16 +374,16 @@ document.addEventListener('DOMContentLoaded', function () {
             const stock = parseInt(opt.getAttribute('data-stok')) || 0;
             const satuanPrice = parseFloat(opt.getAttribute('data-satuan')) || 0;
             const promoPrice = parseFloat(opt.getAttribute('data-promo-price')) || null;
+            const hasPromo = (promoPrice && promoPrice > 0 && promoPrice < satuanPrice);
 
-            stockIndicator.textContent = `Tersedia: ${stock} unit`;
             qtyInput.max = stock;
 
             const optPromo = selectPriceType.querySelector('option[value="promo"]');
 
-            if (promoPrice && promoPrice > 0) {
+            if (hasPromo) {
                 optPromo.disabled = false;
-                optPromo.textContent = `🏷️ Promo (Rp ${promoPrice.toLocaleString('id-ID')})`;
-                stockIndicator.innerHTML = `Tersedia: ${stock} unit <span class="badge bg-danger-subtle text-danger ms-1">🏷️ Promo Aktif!</span>`;
+                optPromo.textContent = `Promo (Rp ${promoPrice.toLocaleString('id-ID')})`;
+                stockIndicator.innerHTML = `Tersedia: ${stock} unit <span class="badge bg-danger-subtle text-danger ms-1">Promo Aktif</span>`;
             } else {
                 optPromo.disabled = true;
                 optPromo.textContent = 'Promo (Tidak Ada)';
@@ -398,29 +398,22 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             let price = satuanPrice;
-            if (selectPriceType.value === 'promo' && promoPrice) {
+            if (selectPriceType.value === 'promo' && hasPromo) {
                 price = promoPrice;
-                priceLabel.innerHTML = `
-                    <span class="text-danger fw-bold">Rp ${price.toLocaleString('id-ID')}</span>
-                    <div class="text-muted small text-decoration-line-through">Rp ${satuanPrice.toLocaleString('id-ID')}</div>
-                `;
+                priceLabel.innerHTML = `<span class="text-danger fw-bold">Rp ${price.toLocaleString('id-ID')}</span><div class="text-muted small text-decoration-line-through">Rp ${satuanPrice.toLocaleString('id-ID')}</div>`;
             } else {
-                priceLabel.innerHTML = `<span class="fw-semibold">Rp ${price.toLocaleString('id-ID')}</span>`;
+                priceLabel.innerHTML = `<span class="fw-semibold text-dark">Rp ${price.toLocaleString('id-ID')}</span>`;
             }
 
             const subtotal = price * qty;
-            subtotalLabel.textContent = subtotal.toLocaleString('id-ID');
+            subtotalLabel.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
             recalculateTotals();
         }
 
         selectPart.addEventListener('change', function () {
             const opt = selectPart.options[selectPart.selectedIndex];
             const promoPrice = opt && opt.value ? parseFloat(opt.getAttribute('data-promo-price')) : null;
-            if (promoPrice && promoPrice > 0) {
-                selectPriceType.value = 'promo';
-            } else {
-                selectPriceType.value = 'satuan';
-            }
+            selectPriceType.value = (promoPrice && promoPrice > 0) ? 'promo' : 'satuan';
             updateOptionsAndPrice();
         });
         selectPriceType.addEventListener('change', updateOptionsAndPrice);

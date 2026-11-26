@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Mekanik;
+use App\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -60,12 +61,13 @@ class MekanikController extends Controller
 
     public function destroy(Mekanik $mekanik): RedirectResponse
     {
-        try {
-            $mekanik->delete();
-            return back()->with('success', 'Data mekanik berhasil dihapus.');
-        } catch (\Exception $e) {
+        if (Transaction::where('mekanik_id', $mekanik->id)->exists()) {
             return back()->with('error', 'Data mekanik tidak dapat dihapus karena masih terkait dengan data transaksi.');
         }
+
+        $mekanik->delete();
+
+        return back()->with('success', 'Data mekanik berhasil dihapus.');
     }
 }
 
