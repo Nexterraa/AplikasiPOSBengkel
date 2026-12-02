@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -166,6 +168,47 @@ class AuthTest extends TestCase
             'password' => 'password',
         ]);
         $kasirResponse->assertRedirect(route('kasir.dashboard'));
+    }
+
+    public function test_profile_page_renders_password_toggles_and_photo_upload(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('profile.edit'));
+
+        $response->assertStatus(200);
+        $response->assertSee('toggle-password-btn', false);
+        $response->assertSee('name="foto"', false);
+        // Pastikan Pengaturan di sidebar sudah dihapus
+        $response->assertDontSee('Pengaturan</div>', false);
+    }
+
+    public function test_admin_and_kasir_can_upload_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        foreach (['admin', 'kasir'] as $role) {
+            $user = User::factory()->create([
+                'role' => $role,
+                'is_active' => true,
+            ]);
+
+            $file = UploadedFile::fake()->image("avatar_{$role}.jpg", 400, 400);
+
+            $response = $this->actingAs($user)->put(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'foto' => $file,
+            ]);
+
+            $response->assertRedirect();
+            $user->refresh();
+            $this->assertNotNull($user->foto);
+            Storage::disk('public')->assertExists($user->foto);
+        }
     }
 }
 

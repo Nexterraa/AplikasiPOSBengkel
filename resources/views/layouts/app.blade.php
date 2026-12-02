@@ -9,6 +9,13 @@
         body { min-height: 100vh; background-color: #f8f9fa; }
         .sidebar { width: 250px; }
         .pagination { margin-bottom: 0; }
+        .avatar-nav { width: 32px; height: 32px; object-fit: cover; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); }
+        .avatar-profile-lg { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; border: 3px solid #dee2e6; }
+        .avatar-profile-placeholder { width: 112px; height: 112px; border-radius: 50%; border: 3px solid #dee2e6; display: inline-flex; align-items: center; justify-content: center; background: #f8f9fa; color: #6c757d; }
+        .product-thumb-sm { width: 80px; height: 80px; object-fit: contain; background: #fff; padding: 4px; border-radius: 10px; border: 1px solid #dee2e6; }
+        .product-thumb-placeholder-sm { width: 80px; height: 80px; border-radius: 10px; border: 1px solid #dee2e6; display: inline-flex; align-items: center; justify-content: center; background: #f8f9fa; color: #adb5bd; }
+        .product-thumb-preview { width: 160px; height: 160px; object-fit: contain; background: #fff; padding: 6px; border-radius: 12px; border: 1px solid #dee2e6; }
+        .product-thumb-placeholder-lg { width: 160px; height: 160px; border-radius: 12px; border: 1px dashed #ced4da; display: inline-flex; align-items: center; justify-content: center; background: #f8f9fa; color: #adb5bd; }
         @media (max-width: 767.98px) {
             .sidebar { width: 100%; }
         }
@@ -39,7 +46,11 @@
                     </span>
                     <div class="dropdown">
                         <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" id="dropdownUser" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle fs-5 me-2"></i>
+                            @if (Auth::user()->foto_url)
+                                <img src="{{ Auth::user()->foto_url }}" alt="{{ Auth::user()->name }}" class="avatar-nav me-2">
+                            @else
+                                <i class="bi bi-person-circle fs-5 me-2"></i>
+                            @endif
                             <span>{{ Auth::user()->name }}</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="dropdownUser">
@@ -128,11 +139,6 @@
                                 <i class="bi bi-receipt me-2"></i> Riwayat Transaksi
                             </a>
                         @endif
-
-                        <div class="list-group-item bg-light text-muted small fw-bold text-uppercase">Pengaturan</div>
-                        <a href="{{ route('profile.edit') }}" class="list-group-item list-group-item-action {{ request()->routeIs('profile.edit') ? 'active' : '' }}">
-                            <i class="bi bi-person-gear me-2"></i> Ubah Profil
-                        </a>
                     </div>
                 </div>
             </div>

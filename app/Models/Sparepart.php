@@ -15,6 +15,7 @@ class Sparepart extends Model
         'kode_sparepart',
         'nama_sparepart',
         'merek',
+        'foto',
         'kategori_id',
         'harga_beli',
         'harga_jual',
@@ -48,6 +49,11 @@ class Sparepart extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    public function getFotoUrlAttribute(): ?string
+    {
+        return $this->foto ? asset('storage/' . $this->foto) : null;
     }
 
     /**

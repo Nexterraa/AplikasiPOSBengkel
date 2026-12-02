@@ -40,7 +40,8 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col" class="ps-3">Kode</th>
+                        <th scope="col" class="ps-3" style="width: 100px;">Foto</th>
+                        <th scope="col">Kode</th>
                         <th scope="col">Nama Sparepart</th>
                         <th scope="col">Kategori & Merek</th>
                         <th scope="col">Harga Beli</th>
@@ -54,7 +55,16 @@
                 <tbody>
                     @forelse ($spareparts as $sp)
                         <tr>
-                            <td class="ps-3 fw-bold text-primary">{{ $sp->kode_sparepart }}</td>
+                            <td class="ps-3">
+                                @if ($sp->foto_url)
+                                    <img src="{{ $sp->foto_url }}" alt="{{ $sp->nama_sparepart }}" class="product-thumb-sm">
+                                @else
+                                    <div class="product-thumb-placeholder-sm">
+                                        <i class="bi bi-image fs-5"></i>
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="fw-bold text-primary">{{ $sp->kode_sparepart }}</td>
                             <td class="fw-semibold">{{ $sp->nama_sparepart }}</td>
                             <td>
                                 <span class="badge bg-light text-dark border me-1">{{ $sp->kategori->nama_kategori ?? '-' }}</span>
@@ -103,7 +113,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">Belum ada data sparepart.</td>
+                            <td colspan="10" class="text-center py-4 text-muted">Belum ada data sparepart.</td>
                         </tr>
                     @endforelse
                 </tbody>

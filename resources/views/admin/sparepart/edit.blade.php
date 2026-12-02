@@ -22,9 +22,35 @@
             </div>
         @endif
 
-        <form action="{{ route('admin.spareparts.update', $sparepart->id) }}" method="POST">
+        <form action="{{ route('admin.spareparts.update', $sparepart->id) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
+
+            <div class="row g-3 align-items-center mb-4 pb-3 border-bottom">
+                <div class="col-auto">
+                    @if ($sparepart->foto_url)
+                        <img src="{{ $sparepart->foto_url }}" alt="{{ $sparepart->nama_sparepart }}" id="sparepartPhotoPreview" class="product-thumb-preview">
+                    @else
+                        <div id="sparepartPhotoPlaceholder" class="product-thumb-placeholder-lg">
+                            <i class="bi bi-image fs-1"></i>
+                        </div>
+                        <img src="" alt="Preview Foto Sparepart" id="sparepartPhotoPreview" class="product-thumb-preview d-none">
+                    @endif
+                </div>
+                <div class="col">
+                    <label for="foto" class="form-label fw-semibold">Foto Produk Sparepart <span class="text-muted fw-normal small">(Opsional)</span></label>
+                    <input type="file" class="form-control @error('foto') is-invalid @enderror" id="foto" name="foto" accept=".jpg,.jpeg,.png,.webp,image/*">
+                    <div class="form-text text-muted small">Format JPG, PNG, atau WEBP (maks. 2 MB). Ukuran tampil otomatis seragam 1:1.</div>
+                    @if ($sparepart->foto)
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="hapus_foto" id="hapus_foto" value="1">
+                            <label class="form-check-label small text-danger" for="hapus_foto">
+                                Hapus foto produk saat ini
+                            </label>
+                        </div>
+                    @endif
+                </div>
+            </div>
 
             <div class="row g-3">
                 <div class="col-md-4">
@@ -96,4 +122,27 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('foto');
+    const preview = document.getElementById('sparepartPhotoPreview');
+    const placeholder = document.getElementById('sparepartPhotoPlaceholder');
+    if (input && preview) {
+        input.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                if (placeholder) placeholder.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+});
+</script>
+@endpush
 

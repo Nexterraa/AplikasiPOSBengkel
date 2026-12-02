@@ -8,6 +8,8 @@ use App\Models\Mekanik;
 use App\Models\Sparepart;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MasterDataTest extends TestCase
@@ -358,6 +360,52 @@ class MasterDataTest extends TestCase
         $responseOther->assertRedirect();
         $responseOther->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $otherAdmin->id]);
+    }
+
+    public function test_admin_can_upload_and_update_sparepart_photo(): void
+    {
+        Storage::fake('public');
+
+        $kategori = Kategori::create(['nama_kategori' => 'Oli']);
+        $file1 = UploadedFile::fake()->image('oli_lama.png', 500, 300);
+
+        $createResponse = $this->actingAs($this->admin)->post(route('admin.spareparts.store'), [
+            'nama_sparepart' => 'Oli MPX2',
+            'merek' => 'AHM',
+            'kategori_id' => $kategori->id,
+            'harga_beli' => 35000,
+            'harga_jual' => 50000,
+            'stok' => 10,
+            'stok_minimum' => 2,
+            'foto' => $file1,
+        ]);
+
+        $createResponse->assertRedirect(route('admin.spareparts.index'));
+        $sparepart = Sparepart::where('nama_sparepart', 'Oli MPX2')->firstOrFail();
+        $oldFoto = $sparepart->foto;
+        $this->assertNotNull($oldFoto);
+        Storage::disk('public')->assertExists($oldFoto);
+
+        // Update dengan foto baru -> foto lama terhapus, foto baru tersimpan
+        $file2 = UploadedFile::fake()->image('oli_baru.webp', 600, 600);
+
+        $updateResponse = $this->actingAs($this->admin)->put(route('admin.spareparts.update', $sparepart->id), [
+            'kode_sparepart' => $sparepart->kode_sparepart,
+            'nama_sparepart' => 'Oli MPX2 Baru',
+            'merek' => 'AHM',
+            'kategori_id' => $kategori->id,
+            'harga_beli' => 35000,
+            'harga_jual' => 52000,
+            'stok_minimum' => 2,
+            'is_active' => 1,
+            'foto' => $file2,
+        ]);
+
+        $updateResponse->assertRedirect(route('admin.spareparts.index'));
+        $sparepart->refresh();
+        $this->assertNotEquals($oldFoto, $sparepart->foto);
+        Storage::disk('public')->assertMissing($oldFoto);
+        Storage::disk('public')->assertExists($sparepart->foto);
     }
 }
 
