@@ -561,5 +561,76 @@ class TransactionTest extends TestCase
 
         $response->assertSessionHas('error');
     }
+
+    public function test_existing_customer_by_phone_is_reused_without_duplication(): void
+    {
+        $initialCustomerCount = Customer::count();
+
+        $response = $this->actingAs($this->kasir)->post('/transactions', [
+            'plate_number' => 'B 9999 BARU',
+            'brand' => 'Honda',
+            'model' => 'Vario 160',
+            'year' => 2024,
+            'customer_name' => 'Ahmad Dani Motor 2',
+            'customer_phone' => $this->customer->phone, // sama dengan pelanggan yang sudah ada
+            'mekanik_id' => $this->mekanik->id,
+            'jasa_items' => [
+                ['jasa_id' => $this->jasa->id, 'qty' => 1],
+            ],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals($initialCustomerCount, Customer::count());
+
+        $newVehicle = Vehicle::where('plate_number', 'B 9999 BARU')->first();
+        $this->assertNotNull($newVehicle);
+        $this->assertEquals($this->customer->id, $newVehicle->customer_id);
+    }
+
+    public function test_existing_customer_by_name_when_phone_empty_is_reused(): void
+    {
+        $initialCustomerCount = Customer::count();
+
+        $response = $this->actingAs($this->kasir)->post('/transactions', [
+            'plate_number' => 'B 8888 BARU',
+            'brand' => 'Suzuki',
+            'model' => 'Nex II',
+            'customer_name' => 'ahmad dani', // huruf kecil semua, tanpa no HP
+            'customer_phone' => '',
+            'sparepart_items' => [
+                ['sparepart_id' => $this->sparepart->id, 'price_type' => 'satuan', 'qty' => 1],
+            ],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals($initialCustomerCount, Customer::count());
+
+        $newVehicle = Vehicle::where('plate_number', 'B 8888 BARU')->first();
+        $this->assertNotNull($newVehicle);
+        $this->assertEquals($this->customer->id, $newVehicle->customer_id);
+    }
+
+    public function test_new_customer_is_created_when_not_registered(): void
+    {
+        $initialCustomerCount = Customer::count();
+
+        $response = $this->actingAs($this->kasir)->post('/transactions', [
+            'plate_number' => 'B 7777 BARU',
+            'brand' => 'Yamaha',
+            'model' => 'Aerox',
+            'customer_name' => 'Pelanggan Baru Sekali',
+            'customer_phone' => '081112223334',
+            'sparepart_items' => [
+                ['sparepart_id' => $this->sparepart->id, 'price_type' => 'satuan', 'qty' => 1],
+            ],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals($initialCustomerCount + 1, Customer::count());
+        $this->assertDatabaseHas('customers', [
+            'name' => 'Pelanggan Baru Sekali',
+            'phone' => '081112223334',
+        ]);
+    }
 }
 

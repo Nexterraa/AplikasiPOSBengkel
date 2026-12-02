@@ -31,138 +31,69 @@
     <div class="row g-4">
         <!-- Kolom Kiri: Informasi Kendaraan, Pemilik, dan Mekanik -->
         <div class="col-lg-5">
-            <!-- Card Data Kendaraan & Pemilik -->
+            <!-- Card Data Kendaraan & Pelanggan -->
             <div class="card border-0 shadow-sm rounded-3 mb-4">
-                <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-bicycle me-2 text-primary"></i> Kendaraan & Pelanggan</span>
-                    <div class="form-check form-switch mb-0 small">
-                        <input class="form-check-input" type="checkbox" id="toggleNewVehicle" name="is_new_vehicle" value="1" {{ (old('is_new_vehicle') || old('plate_number')) ? 'checked' : '' }}>
-                        <label class="form-check-label text-muted fw-normal" for="toggleNewVehicle" id="labelToggleVehicle">
-                            {{ (old('is_new_vehicle') || old('plate_number')) ? 'Kendaraan Baru' : 'Cari Terdaftar' }}
-                        </label>
-                    </div>
+                <div class="card-header bg-white fw-bold py-3 border-bottom">
+                    <i class="bi bi-bicycle me-2 text-primary"></i> Kendaraan & Pelanggan
                 </div>
                 <div class="card-body">
-                    <!-- MODE 1: PENCARIAN KENDARAAN TERDAFTAR (Switch OFF) -->
-                    <div id="sectionCariKendaraan">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">
-                                <i class="bi bi-search me-1 text-primary"></i>
-                                Cari Kendaraan Berdasarkan Plat Nomor
-                            </label>
-                            <div class="input-group">
-                                <input
-                                    type="text"
-                                    id="inputCariPlat"
-                                    class="form-control text-uppercase font-monospace"
-                                    placeholder="Ketik plat nomor, contoh: B 1234 ABC"
-                                    autocomplete="off"
-                                >
-                                <button type="button" class="btn btn-outline-secondary" id="btnResetCari" title="Reset Pencarian" style="display:none">
-                                    <i class="bi bi-x-circle"></i> Reset
-                                </button>
-                            </div>
-                            <div class="form-text small" id="infoSearchStatus">
-                                Ketik plat nomor untuk mencari kendaraan yang sudah terdaftar di sistem.
-                            </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Nomor Polisi (Plat Nomor) <span class="text-danger">*</span></label>
+                        <input type="text" name="plate_number" id="inputPlateNumber" class="form-control text-uppercase font-monospace @error('plate_number') is-invalid @enderror" placeholder="Contoh: B 1234 ABC" value="{{ old('plate_number') }}" autocomplete="off" required>
+                        <div class="form-text small" id="infoPlateStatus">
+                            Ketik plat nomor; jika kendaraan sudah terdaftar, data akan terisi otomatis.
                         </div>
-
-                        <!-- HASIL PENCARIAN: Muncul saat kendaraan ditemukan (auto-fill) -->
-                        <div id="sectionKendaraanDitemukan" style="display:none">
-                            <div class="alert alert-success py-2 px-3 mb-3 small d-flex align-items-center">
-                                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-                                <div>
-                                    <strong>Kendaraan Terdaftar Ditemukan!</strong><br>
-                                    Data kendaraan dan pemilik berhasil terisi otomatis.
-                                </div>
-                            </div>
-                            <!-- Input tersembunyi untuk data yang ditemukan -->
-                            <input type="hidden" name="vehicle_id" id="hiddenVehicleId" value="{{ old('vehicle_id', $selectedVehicleId) }}">
-                            <input type="hidden" name="customer_id" id="hiddenCustomerId" value="{{ old('customer_id', $selectedCustomerId) }}">
-                            <!-- Info ringkas kendaraan dan pelanggan yang ditemukan -->
-                            <div class="p-3 bg-light rounded-3 border mb-3">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <div>
-                                        <div class="small text-muted">Nomor Polisi:</div>
-                                        <div class="fw-bold font-monospace text-primary fs-5" id="infoPlat">-</div>
-                                    </div>
-                                    <span class="badge bg-success">Terdaftar</span>
-                                </div>
-                                <div class="small text-secondary mb-2" id="infoKendaraan">-</div>
-                                <hr class="my-2">
-                                <div class="small text-muted mb-1"><i class="bi bi-person-circle me-1"></i> Data Pemilik:</div>
-                                <div class="fw-bold" id="infoNamaPemilik">-</div>
-                                <div class="small text-muted" id="infoTeleponPemilik">-</div>
-                            </div>
-                        </div>
+                        @error('plate_number')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
 
-                    <!-- MODE 2: FORM TAMBAH DATA KENDARAAN & PELANGGAN BARU (Switch ON) -->
-                    <div id="sectionKendaraanBaru" style="display:none">
-                        <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-center">
-                            <i class="bi bi-plus-circle-fill me-2 fs-5"></i>
-                            <div>
-                                <strong>Form Kendaraan & Pelanggan Baru</strong><br>
-                                Masukkan rincian motor dan data pemilik yang belum terdaftar.
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Nomor Polisi (Plat Nomor) <span class="text-danger">*</span></label>
-                            <input type="text" name="plate_number" id="inputNewPlateNumber" class="form-control text-uppercase font-monospace @error('plate_number') is-invalid @enderror" placeholder="Contoh: B 1234 ABC" value="{{ old('plate_number') }}">
-                            @error('plate_number')
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Merek <span class="text-danger">*</span></label>
+                            <input type="text" name="brand" id="inputBrand" class="form-control @error('brand') is-invalid @enderror" placeholder="Honda, Yamaha..." value="{{ old('brand') }}" required>
+                            @error('brand')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <label class="form-label fw-semibold small">Merek <span class="text-danger">*</span></label>
-                                <input type="text" name="brand" id="inputBrand" class="form-control @error('brand') is-invalid @enderror" placeholder="Honda, Yamaha..." value="{{ old('brand') }}">
-                                @error('brand')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label fw-semibold small">Model/Tipe <span class="text-danger">*</span></label>
-                                <input type="text" name="model" id="inputModel" class="form-control @error('model') is-invalid @enderror" placeholder="Vario 150, NMAX..." value="{{ old('model') }}">
-                                @error('model')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Tahun Pembuatan</label>
-                            <input type="number" name="year" id="inputYear" class="form-control @error('year') is-invalid @enderror" placeholder="{{ date('Y') }}" value="{{ old('year') }}">
-                            @error('year')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <hr class="my-3">
-                        <h6 class="fw-bold small text-muted text-uppercase mb-2"><i class="bi bi-person-fill me-1"></i> Data Pemilik Kendaraan</h6>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Nama Pelanggan / Pemilik <span class="text-danger">*</span></label>
-                            <input type="text" name="customer_name" id="inputCustomerName" class="form-control @error('customer_name') is-invalid @enderror" placeholder="Nama lengkap pelanggan" value="{{ old('customer_name') }}">
-                            @error('customer_name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Nomor Telepon / WhatsApp</label>
-                            <input type="text" name="customer_phone" id="inputCustomerPhone" class="form-control @error('customer_phone') is-invalid @enderror" placeholder="08xxxxxxxxxx" value="{{ old('customer_phone') }}">
-                            @error('customer_phone')
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Model/Tipe <span class="text-danger">*</span></label>
+                            <input type="text" name="model" id="inputModel" class="form-control @error('model') is-invalid @enderror" placeholder="Vario 150, NMAX..." value="{{ old('model') }}" required>
+                            @error('model')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
 
-                    <!-- Error dari validasi server untuk kendaraan/pelanggan -->
-                    @error('vehicle_id')
-                        <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ $message }}</div>
-                    @enderror
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tahun Pembuatan</label>
+                        <input type="number" name="year" id="inputYear" class="form-control @error('year') is-invalid @enderror" placeholder="{{ date('Y') }}" value="{{ old('year') }}">
+                        @error('year')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <hr class="my-3">
+                    <h6 class="fw-bold small text-muted text-uppercase mb-2"><i class="bi bi-person-plus-fill me-1"></i> Data Pelanggan</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Nama Pelanggan <span class="text-danger">*</span></label>
+                        <input type="text" name="customer_name" id="inputCustomerName" class="form-control @error('customer_name') is-invalid @enderror" placeholder="Nama lengkap pelanggan" value="{{ old('customer_name') }}" required>
+                        @error('customer_name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold small">Nomor Telepon / WhatsApp</label>
+                        <input type="text" name="customer_phone" id="inputCustomerPhone" class="form-control @error('customer_phone') is-invalid @enderror" placeholder="08xxxxxxxxxx" value="{{ old('customer_phone') }}">
+                        <div class="form-text small text-muted">
+                            Pelanggan baru otomatis disimpan; jika sudah terdaftar, data pelanggan tidak bertambah ganda.
+                        </div>
+                        @error('customer_phone')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
                 </div>
             </div>
 
@@ -317,163 +248,58 @@ document.addEventListener('DOMContentLoaded', function () {
     const spareparts = window.POS_SPAREPARTS || [];
 
     // =========================================================
-    // TOGGLE & LIVE SEARCH PLAT NOMOR
-    // Switch: Cari Terdaftar <-> Input Kendaraan Baru
+    // AUTO-FILL PLAT NOMOR PADA FORM TUNGGAL
     // =========================================================
-    const toggleNewVehicle    = document.getElementById('toggleNewVehicle');
-    const labelToggleVehicle  = document.getElementById('labelToggleVehicle');
-    const sectionCari         = document.getElementById('sectionCariKendaraan');
-    const sectionBaru         = document.getElementById('sectionKendaraanBaru');
-    const sectionDitemukan    = document.getElementById('sectionKendaraanDitemukan');
-
-    const inputCariPlat       = document.getElementById('inputCariPlat');
-    const btnResetCari        = document.getElementById('btnResetCari');
-    const infoSearchStatus    = document.getElementById('infoSearchStatus');
-
-    const hiddenVehicleId     = document.getElementById('hiddenVehicleId');
-    const hiddenCustomerId    = document.getElementById('hiddenCustomerId');
-
-    const inputNewPlate       = document.getElementById('inputNewPlateNumber');
-    const inputBrand          = document.getElementById('inputBrand');
-    const inputModel          = document.getElementById('inputModel');
-    const inputYear           = document.getElementById('inputYear');
-    const inputCustomerName   = document.getElementById('inputCustomerName');
-    const inputCustomerPhone  = document.getElementById('inputCustomerPhone');
-
-    // Info kendaraan yang ditemukan
-    const infoPlat            = document.getElementById('infoPlat');
-    const infoKendaraan       = document.getElementById('infoKendaraan');
-    const infoNamaPemilik     = document.getElementById('infoNamaPemilik');
-    const infoTeleponPemilik  = document.getElementById('infoTeleponPemilik');
+    const inputPlateNumber   = document.getElementById('inputPlateNumber');
+    const infoPlateStatus    = document.getElementById('infoPlateStatus');
+    const inputBrand         = document.getElementById('inputBrand');
+    const inputModel         = document.getElementById('inputModel');
+    const inputYear          = document.getElementById('inputYear');
+    const inputCustomerName  = document.getElementById('inputCustomerName');
+    const inputCustomerPhone = document.getElementById('inputCustomerPhone');
 
     let searchTimeout = null;
 
-    function updateVehicleMode() {
-        if (toggleNewVehicle.checked) {
-            // Mode KENDARAAN BARU: Tampilkan form baru, sembunyikan pencarian
-            sectionCari.style.display = 'none';
-            sectionBaru.style.display = 'block';
-            labelToggleVehicle.textContent = 'Kendaraan Baru';
-
-            // Bersihkan ID kendaraan terdaftar agar server membuat kendaraan baru
-            hiddenVehicleId.value = '';
-            hiddenCustomerId.value = '';
-
-            // Jika sebelumnya kasir mengetik plat di input pencarian, salin ke form baru
-            if (inputCariPlat && inputCariPlat.value.trim() && !inputNewPlate.value) {
-                inputNewPlate.value = inputCariPlat.value.trim().toUpperCase();
-            }
-        } else {
-            // Mode CARI KENDARAAN: Tampilkan pencarian plat, sembunyikan form baru
-            sectionCari.style.display = 'block';
-            sectionBaru.style.display = 'none';
-            labelToggleVehicle.textContent = 'Cari Terdaftar';
-
-            // Bersihkan field form baru
-            inputNewPlate.value = '';
-        }
+    function fillVehicleAndCustomer(data) {
+        inputBrand.value = data.brand || '';
+        inputModel.value = data.model || '';
+        inputYear.value = data.year || '';
+        inputCustomerName.value = data.customer_name || '';
+        inputCustomerPhone.value = data.customer_phone || '';
+        infoPlateStatus.textContent = '✓ Kendaraan sudah terdaftar, data kendaraan & pelanggan terisi otomatis.';
+        infoPlateStatus.className = 'form-text small text-success';
     }
 
-    toggleNewVehicle.addEventListener('change', function () {
-        updateVehicleMode();
-        if (toggleNewVehicle.checked) {
-            inputNewPlate.focus();
-        } else {
-            inputCariPlat.focus();
-        }
-    });
-
-    function resetForm() {
-        sectionDitemukan.style.display = 'none';
-        hiddenVehicleId.value = '';
-        hiddenCustomerId.value = '';
-        btnResetCari.style.display = 'none';
-        infoSearchStatus.textContent = 'Ketik plat nomor untuk mencari kendaraan yang sudah terdaftar di sistem.';
-        infoSearchStatus.className = 'form-text small';
-    }
-
-    function tampilkanKendaraanDitemukan(data) {
-        hiddenVehicleId.value  = data.vehicle_id;
-        hiddenCustomerId.value = data.customer_id;
-        infoPlat.textContent          = data.plate;
-        infoKendaraan.textContent     = data.brand + ' ' + data.model + ' (' + data.year + ')';
-        infoNamaPemilik.textContent   = data.customer_name;
-        infoTeleponPemilik.textContent = data.customer_phone || 'Tidak ada telepon';
-
-        sectionDitemukan.style.display = 'block';
-        infoSearchStatus.textContent = '✓ Kendaraan terdaftar ditemukan dan data terisi otomatis.';
-        infoSearchStatus.className = 'form-text small text-success';
-        btnResetCari.style.display = 'inline-block';
-    }
-
-    // Event: Ketik di kolom plat — cari ke server dengan debounce 400ms
-    inputCariPlat.addEventListener('input', function () {
-        const plat = this.value.trim();
+    inputPlateNumber.addEventListener('input', function () {
+        const plat = this.value.trim().toUpperCase();
         clearTimeout(searchTimeout);
 
-        if (plat.length < 2) {
-            resetForm();
+        if (plat.length < 3) {
+            infoPlateStatus.textContent = 'Ketik plat nomor; jika kendaraan sudah terdaftar, data akan terisi otomatis.';
+            infoPlateStatus.className = 'form-text small';
             return;
         }
-
-        infoSearchStatus.textContent = 'Mencari kendaraan...';
-        infoSearchStatus.className = 'form-text small text-muted';
 
         searchTimeout = setTimeout(function () {
             fetch('{{ route("api.cari-kendaraan") }}?plat=' + encodeURIComponent(plat))
                 .then(res => res.json())
                 .then(data => {
-                    if (data.found) {
-                        if (data.results && data.results.length > 1) {
-                            tampilkanKendaraanDitemukan(data.results[0]);
-                            infoSearchStatus.textContent = `Ditemukan ${data.results.length} kendaraan. Pilih yang sesuai: `;
-                            infoSearchStatus.className = 'form-text small text-primary';
-                            data.results.forEach(function (item) {
-                                const btn = document.createElement('button');
-                                btn.type = 'button';
-                                btn.className = 'btn btn-outline-primary btn-sm py-0 px-2 me-1 mt-1';
-                                btn.textContent = item.plate;
-                                btn.addEventListener('click', function () {
-                                    tampilkanKendaraanDitemukan(item);
-                                });
-                                infoSearchStatus.appendChild(btn);
-                            });
-                        } else {
-                            tampilkanKendaraanDitemukan(data);
+                    if (data.found && data.results) {
+                        const exactMatch = data.results.find(item => item.plate.toUpperCase() === plat);
+                        if (exactMatch) {
+                            fillVehicleAndCustomer(exactMatch);
+                            return;
                         }
-                    } else {
-                        // Jika tidak ditemukan, beri opsi langsung aktifkan switch kendaraan baru (aman dari XSS)
-                        infoSearchStatus.textContent = `Plat ${plat.toUpperCase()} belum terdaftar. `;
-                        const linkSwitch = document.createElement('a');
-                        linkSwitch.href = '#';
-                        linkSwitch.className = 'text-primary fw-semibold';
-                        linkSwitch.textContent = 'Daftarkan sebagai kendaraan baru?';
-                        linkSwitch.addEventListener('click', function (e) {
-                            e.preventDefault();
-                            toggleNewVehicle.checked = true;
-                            updateVehicleMode();
-                        });
-                        infoSearchStatus.appendChild(linkSwitch);
-                        infoSearchStatus.className = 'form-text small text-danger';
-                        btnResetCari.style.display = 'inline-block';
                     }
+                    infoPlateStatus.textContent = 'Plat belum terdaftar — akan disimpan sebagai kendaraan baru.';
+                    infoPlateStatus.className = 'form-text small text-muted';
                 })
                 .catch(() => {
-                    infoSearchStatus.textContent = 'Gagal terhubung ke server. Coba lagi.';
-                    infoSearchStatus.className = 'form-text small text-danger';
+                    infoPlateStatus.textContent = 'Ketik plat nomor dan lengkapi data kendaraan & pelanggan.';
+                    infoPlateStatus.className = 'form-text small';
                 });
         }, 400);
     });
-
-    // Tombol Reset: kembali ke kondisi awal
-    btnResetCari.addEventListener('click', function () {
-        inputCariPlat.value = '';
-        resetForm();
-        inputCariPlat.focus();
-    });
-
-    // Inisialisasi mode saat halaman pertama kali dimuat
-    updateVehicleMode();
 
     // Dinamis Jasa Servis
     const btnAddJasa = document.getElementById('btnAddJasa');
