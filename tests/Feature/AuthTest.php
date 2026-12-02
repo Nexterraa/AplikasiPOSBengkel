@@ -132,5 +132,40 @@ class AuthTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect(route('login'));
     }
+
+    public function test_login_always_redirects_directly_to_dashboard_ignoring_intended_url(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin2@test.com',
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        // Simulasikan pernah mengakses halaman kasir saat belum login (menyimpan url.intended)
+        $this->get('/transactions/create')->assertRedirect('/login');
+
+        $adminResponse = $this->post('/login', [
+            'email' => 'admin2@test.com',
+            'password' => 'password',
+        ]);
+        $adminResponse->assertRedirect(route('admin.dashboard'));
+
+        $this->post('/logout');
+
+        $kasir = User::factory()->create([
+            'email' => 'kasir2@test.com',
+            'role' => 'kasir',
+            'is_active' => true,
+        ]);
+
+        // Simulasikan pernah mengakses halaman admin saat belum login (menyimpan url.intended)
+        $this->get('/admin/reports')->assertRedirect('/login');
+
+        $kasirResponse = $this->post('/login', [
+            'email' => 'kasir2@test.com',
+            'password' => 'password',
+        ]);
+        $kasirResponse->assertRedirect(route('kasir.dashboard'));
+    }
 }
 
