@@ -100,19 +100,19 @@ class TransactionController extends Controller
                 if ($vehicle) {
                     $customerId = $vehicle->customer_id;
                 } else {
-                    // Kendaraan baru
+                    // Kendaraan baru — cek apakah pelanggan sudah ada sebelum membuat baru
                     if (!$customerId) {
                         $request->validate([
                             'customer_name' => ['required', 'string', 'max:255'],
                             'customer_phone' => ['nullable', 'string', 'max:30'],
                         ], [
-                            'customer_name.required' => 'Nama pemilik wajib diisi untuk pelanggan baru.',
+                            'customer_name.required' => 'Nama pelanggan wajib diisi.',
                         ]);
 
-                        $customer = Customer::create([
-                            'name' => $request->input('customer_name'),
-                            'phone' => $request->input('customer_phone'),
-                        ]);
+                        $customer = $this->resolveOrCreateCustomer(
+                            $request->input('customer_name'),
+                            $request->input('customer_phone')
+                        );
                         $customerId = $customer->id;
                     }
 
@@ -449,6 +449,34 @@ class TransactionController extends Controller
             'found'   => true,
             'results' => $results,
         ], $first));
+    }
+
+    /**
+     * Cari pelanggan berdasarkan nomor telepon (jika diisi) atau nama (jika telepon kosong),
+     * lalu buat pelanggan baru hanya jika belum ada di database.
+     */
+    private function resolveOrCreateCustomer(string $name, ?string $phone): Customer
+    {
+        $cleanName = trim($name);
+        $cleanPhone = trim((string) $phone);
+        $cleanPhone = $cleanPhone !== '' ? $cleanPhone : null;
+
+        if ($cleanPhone !== null) {
+            $existing = Customer::where('phone', $cleanPhone)->first();
+            if ($existing) {
+                return $existing;
+            }
+        } else {
+            $existing = Customer::whereRaw('LOWER(name) = ?', [mb_strtolower($cleanName)])->first();
+            if ($existing) {
+                return $existing;
+            }
+        }
+
+        return Customer::create([
+            'name' => $cleanName,
+            'phone' => $cleanPhone,
+        ]);
     }
 }
 

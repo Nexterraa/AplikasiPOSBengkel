@@ -8,6 +8,7 @@ use App\Models\Sparepart;
 use App\Models\TransactionDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -56,6 +57,7 @@ class SparepartController extends Controller
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
             'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'stok' => ['required', 'integer', 'min:0'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
         ], [
@@ -66,6 +68,9 @@ class SparepartController extends Controller
             'harga_jual.required' => 'Harga jual wajib diisi.',
             'harga_jual.gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
             'promo_price.lt' => 'Harga promo harus lebih kecil dari harga jual normal.',
+            'foto.image' => 'File foto produk harus berupa gambar.',
+            'foto.mimes' => 'Format foto produk harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto produk maksimal 2 MB.',
             'stok.required' => 'Stok awal wajib diisi.',
             'stok_minimum.required' => 'Stok minimum wajib diisi.',
         ]);
@@ -74,10 +79,15 @@ class SparepartController extends Controller
             ? strtoupper($validated['kode_sparepart'])
             : Sparepart::generateNextKode();
 
+        $fotoPath = $request->hasFile('foto')
+            ? $request->file('foto')->store('spareparts', 'public')
+            : null;
+
         Sparepart::create([
             'kode_sparepart' => $kodeSparepart,
             'nama_sparepart' => $validated['nama_sparepart'],
             'merek' => $validated['merek'],
+            'foto' => $fotoPath,
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
@@ -107,6 +117,8 @@ class SparepartController extends Controller
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
             'promo_price' => ['nullable', 'numeric', 'min:0', 'lt:harga_jual'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_foto' => ['nullable', 'boolean'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
         ], [
@@ -115,13 +127,29 @@ class SparepartController extends Controller
             'nama_sparepart.required' => 'Nama sparepart wajib diisi.',
             'harga_jual.gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
             'promo_price.lt' => 'Harga promo harus lebih kecil dari harga jual normal.',
+            'foto.image' => 'File foto produk harus berupa gambar.',
+            'foto.mimes' => 'Format foto produk harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto produk maksimal 2 MB.',
         ]);
+
+        $fotoPath = $sparepart->foto;
+        if ($request->boolean('hapus_foto') && $fotoPath) {
+            Storage::disk('public')->delete($fotoPath);
+            $fotoPath = null;
+        }
+        if ($request->hasFile('foto')) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
+            $fotoPath = $request->file('foto')->store('spareparts', 'public');
+        }
 
         // Perubahan stok tidak diperbolehkan melalui form edit produk (sesuai aturan PRD Tahap 4 & 5)
         $sparepart->update([
             'kode_sparepart' => strtoupper($validated['kode_sparepart']),
             'nama_sparepart' => $validated['nama_sparepart'],
             'merek' => $validated['merek'],
+            'foto' => $fotoPath,
             'kategori_id' => $validated['kategori_id'],
             'harga_beli' => $validated['harga_beli'],
             'harga_jual' => $validated['harga_jual'],
@@ -140,6 +168,10 @@ class SparepartController extends Controller
 
         if ($terikatTransaksi || $terikatStok) {
             return back()->with('error', 'Data sparepart tidak dapat dihapus karena masih terkait dengan data transaksi atau stok.');
+        }
+
+        if ($sparepart->foto) {
+            Storage::disk('public')->delete($sparepart->foto);
         }
 
         $sparepart->delete();

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -131,6 +133,82 @@ class AuthTest extends TestCase
 
         $this->assertGuest();
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_login_always_redirects_directly_to_dashboard_ignoring_intended_url(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin2@test.com',
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        // Simulasikan pernah mengakses halaman kasir saat belum login (menyimpan url.intended)
+        $this->get('/transactions/create')->assertRedirect('/login');
+
+        $adminResponse = $this->post('/login', [
+            'email' => 'admin2@test.com',
+            'password' => 'password',
+        ]);
+        $adminResponse->assertRedirect(route('admin.dashboard'));
+
+        $this->post('/logout');
+
+        $kasir = User::factory()->create([
+            'email' => 'kasir2@test.com',
+            'role' => 'kasir',
+            'is_active' => true,
+        ]);
+
+        // Simulasikan pernah mengakses halaman admin saat belum login (menyimpan url.intended)
+        $this->get('/admin/reports')->assertRedirect('/login');
+
+        $kasirResponse = $this->post('/login', [
+            'email' => 'kasir2@test.com',
+            'password' => 'password',
+        ]);
+        $kasirResponse->assertRedirect(route('kasir.dashboard'));
+    }
+
+    public function test_profile_page_renders_password_toggles_and_photo_upload(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('profile.edit'));
+
+        $response->assertStatus(200);
+        $response->assertSee('toggle-password-btn', false);
+        $response->assertSee('name="foto"', false);
+        // Pastikan Pengaturan di sidebar sudah dihapus
+        $response->assertDontSee('Pengaturan</div>', false);
+    }
+
+    public function test_admin_and_kasir_can_upload_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        foreach (['admin', 'kasir'] as $role) {
+            $user = User::factory()->create([
+                'role' => $role,
+                'is_active' => true,
+            ]);
+
+            $file = UploadedFile::fake()->image("avatar_{$role}.jpg", 400, 400);
+
+            $response = $this->actingAs($user)->put(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'foto' => $file,
+            ]);
+
+            $response->assertRedirect();
+            $user->refresh();
+            $this->assertNotNull($user->foto);
+            Storage::disk('public')->assertExists($user->foto);
+        }
     }
 }
 
