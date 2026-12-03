@@ -44,7 +44,18 @@
                     @forelse ($kasirs as $index => $ksr)
                         <tr>
                             <td class="ps-3 text-muted">{{ $kasirs->firstItem() + $index }}</td>
-                            <td class="fw-semibold">{{ $ksr->name }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if ($ksr->foto_url)
+                                        <img src="{{ $ksr->foto_url }}" alt="Foto {{ $ksr->name }}" class="rounded-circle flex-shrink-0" style="width: 36px; height: 36px; object-fit: cover;">
+                                    @else
+                                        <span class="rounded-circle bg-light text-secondary d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;" aria-hidden="true">
+                                            <i class="bi bi-person-fill"></i>
+                                        </span>
+                                    @endif
+                                    <span class="fw-semibold">{{ $ksr->name }}</span>
+                                </div>
+                            </td>
                             <td>{{ $ksr->email }}</td>
                             <td><span class="badge bg-primary text-uppercase">{{ $ksr->role }}</span></td>
                             <td>
