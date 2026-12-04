@@ -96,9 +96,43 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Kolom Kanan: Jasa Servis, Mekanik & Keluhan, Sparepart, dan Ringkasan Total -->
+        <div class="col-lg-7">
+            <!-- Card 1: Jasa Servis -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-tools me-2 text-primary"></i> Jasa Servis</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddJasa">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Jasa
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="tableJasa">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3" style="width: 45%;">Nama Jasa Servis</th>
+                                    <th class="text-end" style="width: 25%;">Tarif (Rp)</th>
+                                    <th class="text-center" style="width: 15%;">Qty</th>
+                                    <th class="text-end" style="width: 25%;">Subtotal (Rp)</th>
+                                    <th class="text-center" style="width: 10%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="jasaRowsContainer">
+                                <!-- Baris Jasa Dinamis -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="emptyJasaMessage" class="p-4 text-center text-muted small">
+                        Belum ada jasa servis yang ditambahkan. Klik <strong>+ Tambah Jasa</strong> di atas jika kendaraan diservis.
+                    </div>
+                </div>
+            </div>
 
             <!-- Card Mekanik & Keluhan -->
-            <div class="card border-0 shadow-sm rounded-3">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
                 <div class="card-header bg-white fw-bold py-3 border-bottom">
                     <i class="bi bi-person-workspace me-2 text-primary"></i> Mekanik & Keluhan Servis
                 </div>
@@ -129,40 +163,6 @@
                         @error('keluhan')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Kolom Kanan: Jasa Servis, Sparepart, dan Ringkasan Total -->
-        <div class="col-lg-7">
-            <!-- Card 1: Jasa Servis -->
-            <div class="card border-0 shadow-sm rounded-3 mb-4">
-                <div class="card-header bg-white fw-bold py-3 border-bottom d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-tools me-2 text-primary"></i> Jasa Servis</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddJasa">
-                        <i class="bi bi-plus-circle me-1"></i> Tambah Jasa
-                    </button>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" id="tableJasa">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="ps-3" style="width: 45%;">Nama Jasa Servis</th>
-                                    <th class="text-end" style="width: 25%;">Tarif (Rp)</th>
-                                    <th class="text-center" style="width: 15%;">Qty</th>
-                                    <th class="text-end" style="width: 25%;">Subtotal (Rp)</th>
-                                    <th class="text-center" style="width: 10%;"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="jasaRowsContainer">
-                                <!-- Baris Jasa Dinamis -->
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="emptyJasaMessage" class="p-4 text-center text-muted small">
-                        Belum ada jasa servis yang ditambahkan. Klik <strong>+ Tambah Jasa</strong> di atas jika kendaraan diservis.
                     </div>
                 </div>
             </div>
