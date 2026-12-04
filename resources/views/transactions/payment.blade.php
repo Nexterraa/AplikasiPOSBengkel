@@ -137,7 +137,7 @@
                             <label class="form-label fw-semibold small">Uang Diterima dari Pelanggan (Rp) <span class="text-danger">*</span></label>
                             <div class="input-group input-group-lg">
                                 <span class="input-group-text bg-light fw-bold">Rp</span>
-                                <input type="number" name="jumlah_diterima" id="inputJumlahDiterima" class="form-control fw-bold fs-4 text-end @error('jumlah_diterima') is-invalid @enderror" placeholder="0" min="{{ (int)$transaction->total }}" step="1000" value="{{ old('jumlah_diterima', (int)$transaction->total) }}">
+                                <input type="text" inputmode="numeric" name="jumlah_diterima" id="inputJumlahDiterima" class="form-control rupiah-input fw-bold fs-4 text-end @error('jumlah_diterima') is-invalid @enderror" placeholder="0" value="{{ old('jumlah_diterima', (int)$transaction->total) }}">
                             </div>
                             @error('jumlah_diterima')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -241,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function calculateChange() {
-        const received = parseFloat(inputJumlahDiterima.value) || 0;
+        const received = parseFloat(String(inputJumlahDiterima.value).replace(/\./g, '')) || 0;
         const change = received - totalTagihan;
 
         if (change < 0) {
@@ -266,6 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
         button.addEventListener('click', function () {
             const amount = this.getAttribute('data-amount');
             inputJumlahDiterima.value = amount;
+            inputJumlahDiterima.dispatchEvent(new Event('input'));
             calculateChange();
         });
     });

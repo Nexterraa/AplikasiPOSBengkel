@@ -169,6 +169,27 @@
             &copy; {{ date('Y') }} POS Bengkel Motor — Aplikasi Kasir Bengkel Motor
         </div>
     </footer>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const formatRibuan = (val) => {
+                const digits = String(val).replace(/\D/g, '');
+                return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+            };
+
+            document.querySelectorAll('.rupiah-input').forEach((input) => {
+                if (input.value) {
+                    const parsed = parseInt(String(input.value).replace(/\D/g, ''), 10);
+                    input.value = !isNaN(parsed) ? formatRibuan(parsed) : '';
+                }
+                input.addEventListener('input', function () {
+                    this.value = formatRibuan(this.value);
+                });
+                input.closest('form')?.addEventListener('submit', function () {
+                    input.value = input.value.replace(/\./g, '');
+                });
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

@@ -90,7 +90,7 @@
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-semibold">Tarif Harga (Rp)</label>
-                                                <input type="number" step="0.01" name="harga" class="form-control" value="{{ old('harga', $jasa->harga) }}" required>
+                                                <input type="text" inputmode="numeric" name="harga" class="form-control rupiah-input" value="{{ old('harga', (int) $jasa->harga) }}" required>
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-semibold">Status</label>
@@ -149,7 +149,7 @@
                     </div>
                     <div class="mb-3">
                         <label for="harga" class="form-label fw-semibold">Tarif Harga (Rp)</label>
-                        <input type="number" step="0.01" class="form-control" id="harga" name="harga" placeholder="Contoh: 35000" required>
+                        <input type="text" inputmode="numeric" class="form-control rupiah-input" id="harga" name="harga" placeholder="Contoh: 35.000" required>
                     </div>
                 </div>
                 <div class="modal-footer">
